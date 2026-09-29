@@ -1,0 +1,78 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Product>Umbraco.Community.Wordsmith</Product>
+    <PackageId>Umbraco.Community.Wordsmith</PackageId>
+    <Title>Wordsmith </Title>
+    <Description>...</Description>
+    <PackageTags>umbraco</PackageTags>
+    <Authors>Darren Evans</Authors>
+    <Copyright>$([System.DateTime]::UtcNow.ToString(`yyyy`)) © Darren Evans</Copyright>
+    <PackageProjectUrl>https://github.com/djevy/wordsmith</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/djevy/wordsmith</RepositoryUrl>
+    <PackageReadmeFile>README_nuget.md</PackageReadmeFile>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageIcon></PackageIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Wordsmith.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Umbraco.Cms.Web.Website" />
+    <PackageReference Include="Umbraco.Cms.Web.Common" />
+    <PackageReference Include="Umbraco.Cms.Api.Common" />
+    <PackageReference Include="Umbraco.Cms.Api.Management" />
+    <PackageReference Include="WeCantSpell.Hunspell" />
+    <PackageReference Include="ClosedXML" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Dont include the client folder as part of packaging nuget build -->
+    <Content Remove="Client\**" />
+
+    <!-- However make the Umbraco-package.json included for dotnet pack or nuget package and visible to the solution -->
+    <None Include="Client\public\umbraco-package.json" Pack="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Hunspell dictionary data files (+ their license/attribution text) used by the spell-check
+      service. Pack="true" + PackagePath under contentFiles/ + PackageCopyToOutput ensures these
+      also get copied to the OUTPUT DIRECTORY OF ANY SITE that installs this package via NuGet
+      (not just this repo's own TestSite) — without this, spelling would silently stop working
+      for real installs since the files would be missing from the consuming site's bin folder.
+    -->
+    <None Include="Dictionaries\**\*"
+          Pack="true"
+          PackagePath="contentFiles/any/any/Dictionaries/%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest">
+      <PackageCopyToOutput>true</PackageCopyToOutput>
+      <BuildAction>Content</BuildAction>
+    </None>
+  </ItemGroup>
+
+  <PropertyGroup>
+    <ContentTargetFolders>contentFiles</ContentTargetFolders>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\docs\README_nuget.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+    <None Include="..\..\THIRD-PARTY-NOTICES.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+
+</Project>
