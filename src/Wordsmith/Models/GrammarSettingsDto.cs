@@ -2,7 +2,7 @@ namespace Wordsmith.Models;
 
 /// <summary>
 /// The currently-effective grammar provider settings, for display in the backoffice UI. The API
-/// key itself is never returned — only whether one is configured.
+/// key itself is never returned - only whether one is configured.
 /// </summary>
 public class GrammarSettingsDto
 {

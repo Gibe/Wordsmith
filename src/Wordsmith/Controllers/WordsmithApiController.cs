@@ -68,7 +68,7 @@ namespace Wordsmith.Controllers
         }
 
         /// <summary>
-        /// Grammar provider settings management — restricted to Umbraco admins, since it stores
+        /// Grammar provider settings management - restricted to Umbraco admins, since it stores
         /// third-party API keys. Lets a site owner without access to appsettings.json/the
         /// codebase configure grammar checking entirely from the backoffice.
         /// </summary>

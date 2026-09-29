@@ -182,7 +182,7 @@ public class ContentScanService : IContentScanService
     /// Maps a spelling-service issue onto the shared <see cref="GrammarIssueDto"/> shape used
     /// by <see cref="PageScanResultDto.Issues"/>. <c>IssueType</c> is the issue category
     /// ("spelling"/"grammar"/"style"/...); <c>Source</c> names the engine that found it
-    /// ("Hunspell" here, or the configured LLM provider's name for grammar-provider issues) —
+    /// ("Hunspell" here, or the configured LLM provider's name for grammar-provider issues) -
     /// keeping these distinct so the UI doesn't show the same label twice for spelling issues.
     /// </summary>
     private static GrammarIssueDto MapSpellingIssue(SpellingIssue issue, string propertyPath) => new()
@@ -237,7 +237,7 @@ public class ContentScanService : IContentScanService
     /// <summary>
     /// Best-effort front-end URL for a scanned node, for linking out from the dashboard/report.
     /// Returns null for unpublished content, or if URL resolution fails for any reason (e.g. no
-    /// front-end route configured) — this is a convenience link, not something a scan should
+    /// front-end route configured) - this is a convenience link, not something a scan should
     /// fail over.
     /// </summary>
     private string? TryGetUrl(IContent node)

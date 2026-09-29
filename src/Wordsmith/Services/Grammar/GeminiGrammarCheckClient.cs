@@ -101,10 +101,10 @@ public sealed class GeminiGrammarCheckClient : IGrammarCheckClient
         and return ONLY a JSON array (no markdown, no commentary) of issues found. Each element must be an
         object with exactly these fields:
         - "originalText": string, the EXACT, VERBATIM substring from the original text that the issue
-          applies to — copy it character-for-character, do not paraphrase, summarize, or fix it. Keep it
+          applies to - copy it character-for-character, do not paraphrase, summarize, or fix it. Keep it
           as short as possible (usually just the single word or short phrase that is wrong).
         - "offset": integer, best-effort 0-based character offset into the ORIGINAL text where
-          "originalText" starts (used only as a fallback hint — it is fine if this is approximate)
+          "originalText" starts (used only as a fallback hint - it is fine if this is approximate)
         - "length": integer, number of characters "originalText" spans
         - "message": string, full description of the issue
         - "shortMessage": string, short category label

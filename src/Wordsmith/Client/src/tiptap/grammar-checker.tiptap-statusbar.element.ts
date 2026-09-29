@@ -1,0 +1,187 @@
+import {
+  css,
+  customElement,
+  html,
+  nothing,
+  property,
+  state,
+} from "@umbraco-cms/backoffice/external/lit";
+import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
+import type { Editor } from "@umbraco-cms/backoffice/tiptap";
+import { applySelectedSuggestion, ensureGrammarStorage, getSelectedIssue } from "./grammar-checker.shared.js";
+import { runGrammarCheck } from "./grammar-checker.tiptap-runner.js";
+
+@customElement("grammar-checker-tiptap-statusbar")
+export class GrammarCheckerTiptapStatusbarElement extends UmbLitElement {
+  @property({ attribute: false })
+  public editor?: Editor;
+
+  @state()
+  private _status = "idle";
+
+  @state()
+  private _issueCount = 0;
+
+  @state()
+  private _warning?: string;
+
+  @state()
+  private _error?: string;
+
+  @state()
+  private _selectedMessage?: string;
+
+  @state()
+  private _selectedSuggestion?: string;
+
+  @state()
+  private _selectedSource?: string;
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.editor?.on("transaction", this.#onEditorStateChanged);
+    this.editor?.on("selectionUpdate", this.#onEditorStateChanged);
+    this.#syncFromEditor();
+  }
+
+  disconnectedCallback() {
+    this.editor?.off("transaction", this.#onEditorStateChanged);
+    this.editor?.off("selectionUpdate", this.#onEditorStateChanged);
+    super.disconnectedCallback();
+  }
+
+  #onEditorStateChanged = () => {
+    this.#syncFromEditor();
+  };
+
+  #onApplySuggestion = async () => {
+    if (!this.editor) {
+      return;
+    }
+
+    const applied = applySelectedSuggestion(this.editor);
+    if (!applied) {
+      return;
+    }
+
+    await runGrammarCheck(this.editor);
+  };
+
+  #syncFromEditor() {
+    if (!this.editor) {
+      this._status = "idle";
+      this._issueCount = 0;
+      this._warning = undefined;
+      this._error = undefined;
+      this._selectedMessage = undefined;
+      this._selectedSuggestion = undefined;
+      this._selectedSource = undefined;
+      return;
+    }
+
+    const storage = ensureGrammarStorage(this.editor);
+    const selectedIssue = getSelectedIssue(this.editor);
+
+    this._status = storage.status;
+    this._issueCount = storage.issues.length;
+    this._warning = storage.warnings[0];
+    this._error = storage.error;
+    this._selectedMessage = selectedIssue?.message;
+    this._selectedSuggestion = selectedIssue?.suggestions[0];
+    this._selectedSource = selectedIssue?.source;
+  }
+
+  render() {
+    if (this._status === "idle") {
+      return html`<span class="muted">Run a grammar check for this field.</span>`;
+    }
+
+    if (this._status === "checking") {
+      return html`<span class="muted">Checking grammar for this field...</span>`;
+    }
+
+    if (this._status === "error") {
+      return html`<span class="error">${this._error ?? "The grammar check failed."}</span>`;
+    }
+
+    const summary = this._issueCount === 0
+      ? "No issues found in this field."
+      : `${this._issueCount} issue${this._issueCount === 1 ? "" : "s"} found.`;
+
+    const detail = this._issueCount === 0
+      ? undefined
+      : this._selectedMessage ?? "Select a highlighted issue to review its details.";
+
+    return html`
+      <div class="statusbar-layout">
+        <span class="count">${summary}</span>
+        ${this._selectedSource ? html`<span class="source source--${this._selectedSource.toLowerCase()}">${this._selectedSource}</span>` : nothing}
+        ${detail ? html`<span>${detail}</span>` : nothing}
+        ${this._selectedSuggestion
+          ? html`
+              <span class="suggestion">Suggestion: ${this._selectedSuggestion}</span>
+              <uui-button compact look="secondary" @click=${this.#onApplySuggestion}>Apply suggestion</uui-button>
+            `
+          : nothing}
+        ${this._warning ? html`<span class="muted">${this._warning}</span>` : nothing}
+      </div>
+    `;
+  }
+
+  static styles = css`
+    :host {
+      display: flex;
+      align-items: center;
+      min-height: 28px;
+    }
+
+    .statusbar-layout {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      align-items: center;
+    }
+
+    .count {
+      font-weight: 700;
+    }
+
+    .muted {
+      color: var(--uui-color-text-alt);
+    }
+
+    .suggestion {
+      color: #1b6a44;
+    }
+
+    .error {
+      color: #a61b1b;
+      font-weight: 600;
+    }
+
+    .source {
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-weight: 600;
+    }
+
+    .source--spelling {
+      background: color-mix(in srgb, #d44f4f 16%, transparent);
+      color: #8a2626;
+    }
+
+    .source--grammar {
+      background: color-mix(in srgb, #4a7fe7 16%, transparent);
+      color: #224d8f;
+    }
+  `;
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "grammar-checker-tiptap-statusbar": GrammarCheckerTiptapStatusbarElement;
+  }
+}
+
+export default GrammarCheckerTiptapStatusbarElement;

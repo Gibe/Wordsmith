@@ -48,7 +48,7 @@
       Hunspell dictionary data files (+ their license/attribution text) used by the spell-check
       service. Pack="true" + PackagePath under contentFiles/ + PackageCopyToOutput ensures these
       also get copied to the OUTPUT DIRECTORY OF ANY SITE that installs this package via NuGet
-      (not just this repo's own TestSite) — without this, spelling would silently stop working
+      (not just this repo's own TestSite) - without this, spelling would silently stop working
       for real installs since the files would be missing from the consuming site's bin folder.
     -->
     <None Include="Dictionaries\**\*"

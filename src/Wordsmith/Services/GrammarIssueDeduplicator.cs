@@ -4,10 +4,10 @@ namespace Wordsmith.Services;
 
 /// <summary>
 /// Removes duplicate issues that arise when both the spelling engine (Hunspell) and the
-/// configured grammar provider independently flag the same word/phrase — e.g. "servcie" flagged
+/// configured grammar provider independently flag the same word/phrase - e.g. "servcie" flagged
 /// both as a Hunspell spelling issue and as a Gemini "spelling"-type issue. Two issues are
 /// considered duplicates when their spans overlap AND they report the same flagged text
-/// (case-insensitive) — this avoids collapsing genuinely distinct issues that happen to overlap
+/// (case-insensitive) - this avoids collapsing genuinely distinct issues that happen to overlap
 /// (e.g. a spelling issue on one word inside a longer grammar issue spanning a whole phrase).
 /// </summary>
 internal static class GrammarIssueDeduplicator

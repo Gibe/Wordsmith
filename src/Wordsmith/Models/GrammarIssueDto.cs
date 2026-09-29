@@ -8,7 +8,7 @@ public class GrammarIssueDto
 
     /// <summary>
     /// The engine that found this issue, e.g. "Hunspell" (spelling) or the configured LLM
-    /// provider's name — "Gemini", "OpenAi", "Anthropic" (grammar/style). Distinct from
+    /// provider's name - "Gemini", "OpenAi", "Anthropic" (grammar/style). Distinct from
     /// <see cref="IssueType"/>, which is the issue's category ("spelling"/"grammar"/"style"/...).
     /// </summary>
     public required string Source { get; init; }

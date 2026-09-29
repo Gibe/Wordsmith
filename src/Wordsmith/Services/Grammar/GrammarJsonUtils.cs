@@ -6,7 +6,7 @@ namespace Wordsmith.Services.Grammar;
 
 /// <summary>
 /// The raw shape each AI provider is instructed to return for a single grammar/style issue.
-/// This is an intermediate parsing type — it is mapped onto the canonical
+/// This is an intermediate parsing type - it is mapped onto the canonical
 /// <see cref="GrammarIssueDto"/> (which carries additional required fields the LLM does not
 /// produce, such as PropertyAlias/OriginalText) via <see cref="GrammarJsonUtils.ToDto"/>.
 /// </summary>
@@ -14,7 +14,7 @@ internal sealed class ProviderIssueJson
 {
     /// <summary>
     /// The exact, verbatim substring of the original text that the issue applies to (as quoted
-    /// by the model). This is the primary way we locate the issue in the text — LLMs are
+    /// by the model). This is the primary way we locate the issue in the text - LLMs are
     /// unreliable at reporting precise character offsets, but reliably reproducing a short
     /// quoted snippet, so we search for this text rather than trusting <see cref="Offset"/>/
     /// <see cref="Length"/> directly.
@@ -49,7 +49,7 @@ internal static partial class GrammarJsonUtils
 {
     /// <summary>
     /// Maps a raw provider issue onto the canonical <see cref="GrammarIssueDto"/> and stamps
-    /// <c>Source</c> with the provider's name. <c>PropertyAlias</c> is left blank — callers
+    /// <c>Source</c> with the provider's name. <c>PropertyAlias</c> is left blank - callers
     /// that check a specific Umbraco property should set it themselves.
     /// </summary>
     /// <remarks>

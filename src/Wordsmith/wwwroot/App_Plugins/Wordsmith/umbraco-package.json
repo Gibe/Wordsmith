@@ -1,0 +1,14 @@
+{
+  "id": "Wordsmith",
+  "name": "Wordsmith",
+  "version": "0.0.9",
+  "allowTelemetry": true,
+  "extensions": [
+    {
+      "name": "Wordsmith Bundle",
+      "alias": "Wordsmith.Bundle",
+      "type": "bundle",
+      "js": "/App_Plugins/Wordsmith/wordsmith.js"
+    }
+  ]
+}

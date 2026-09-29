@@ -4,7 +4,7 @@ using Umbraco.Cms.Infrastructure.Migrations;
 namespace Wordsmith.Persistence;
 
 // -----------------------------------------------------------------------------------------
-// Composer wiring required (not done here — another step wires the Composer):
+// Composer wiring required (not done here - another step wires the Composer):
 //
 //     builder.WithCollectionBuilder<PackageMigrationPlanCollectionBuilder>().Add<WordsmithMigrationPlan>();
 //
@@ -17,7 +17,7 @@ namespace Wordsmith.Persistence;
 // reflection: PackageMigrationPlan (Umbraco.Cms.Core.Packaging) has a virtual DefinePlan()
 // we override below; its sibling AutomaticPackageMigrationPlan seals DefinePlan() (it derives
 // its plan by convention instead), so we subclass PackageMigrationPlan directly. There is no
-// "AddPackageMigrationPlan" builder extension method — registration goes through
+// "AddPackageMigrationPlan" builder extension method - registration goes through
 // PackageMigrationPlanCollectionBuilder.Add<T>() as shown above.
 // -----------------------------------------------------------------------------------------
 
@@ -35,7 +35,7 @@ public sealed class WordsmithMigrationPlan : PackageMigrationPlan
     protected override void DefinePlan()
     {
         // PageCount/WarningCount were part of the original table shape from the start (this
-        // package has never actually shipped, so there's no upgrade path to preserve) — adding
+        // package has never actually shipped, so there's no upgrade path to preserve) - adding
         // them via a later ALTER TABLE step isn't viable anyway, since SQLite (a supported
         // Umbraco database provider) doesn't support ALTER TABLE ADD COLUMN through this
         // migration builder.

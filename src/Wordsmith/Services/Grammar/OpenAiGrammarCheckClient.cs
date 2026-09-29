@@ -104,10 +104,10 @@ public sealed class OpenAiGrammarCheckClient : IGrammarCheckClient
         "JSON object (no markdown, no commentary) of the shape {\"issues\": [...]}, where each element of " +
         "\"issues\" is an object with exactly these fields:\n" +
         "- \"originalText\": string, the EXACT, VERBATIM substring from the original text that the issue " +
-        "applies to — copy it character-for-character, do not paraphrase, summarize, or fix it. Keep it as " +
+        "applies to - copy it character-for-character, do not paraphrase, summarize, or fix it. Keep it as " +
         "short as possible (usually just the single word or short phrase that is wrong).\n" +
         "- \"offset\": integer, best-effort 0-based character offset into the ORIGINAL text where " +
-        "\"originalText\" starts (used only as a fallback hint — it is fine if this is approximate)\n" +
+        "\"originalText\" starts (used only as a fallback hint - it is fine if this is approximate)\n" +
         "- \"length\": integer, number of characters \"originalText\" spans\n" +
         "- \"message\": string, full description of the issue\n" +
         "- \"shortMessage\": string, short category label\n" +

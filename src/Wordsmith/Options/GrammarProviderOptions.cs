@@ -28,7 +28,7 @@ public sealed class GrammarProviderOptions
 
     /// <summary>
     /// Minimum time to wait between consecutive calls to the grammar provider during a bulk
-    /// content scan (the in-editor "check as you type" call is not throttled by this — only
+    /// content scan (the in-editor "check as you type" call is not throttled by this - only
     /// scans, which can otherwise fire many calls back-to-back and exceed a free-tier
     /// per-minute request cap). Defaults to 1 request per second, a conservative value that
     /// comfortably fits under every provider's free-tier limits reviewed for this package.

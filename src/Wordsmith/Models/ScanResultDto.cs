@@ -5,7 +5,7 @@ namespace Wordsmith.Models;
 /// <summary>
 /// Result of a content scan (single node, or the whole tree). JSON property names are pinned via
 /// <see cref="JsonPropertyNameAttribute"/> to match the frontend's <c>ScanResult</c> type
-/// (src/services/grammar-checker.types.ts) — the two were built in parallel and initially drifted
+/// (src/services/grammar-checker.types.ts) - the two were built in parallel and initially drifted
 /// (e.g. Id vs reportId, ScannedUtc vs createdAt), which is what these attributes correct.
 /// </summary>
 public sealed class ScanResultDto
