@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="../.github/CONTRIBUTING.md" />
+    <File Path="../.github/README.md" />
+    <File Path="../docs/README_nuget.md" />
+    <File Path="../umbraco-marketplace.json" />
+  </Folder>
+  <Project Path="Wordsmith.TestSite/Wordsmith.TestSite.csproj" />
+  <Project Path="Wordsmith/Wordsmith.csproj" />
+  <Project Path="../tests/Wordsmith.Tests/Wordsmith.Tests.csproj" />
+</Solution>

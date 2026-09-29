@@ -1,0 +1,14 @@
+{
+    "$schema": "https://marketplace.umbraco.com/umbraco-marketplace-schema.json", 
+    "AuthorDetails": {
+      "Name": "Darren Evans",
+      "ImageUrl": "https://github.com/darrenevans.png"
+    },
+    "Category": "Backoffice",
+    "Description": "Spelling and grammar checking for the Umbraco backoffice. Spelling works out of the box with zero setup (in-process Hunspell); grammar/style checking is an optional bring-your-own-key upgrade (Gemini, OpenAI, or Anthropic), configurable entirely from the backoffice. Check as you type in the rich text editor, scan a single page, or scan the whole site with saved report history and Excel export.",
+    "LicenseTypes": [ "Free" ],
+    "IssueTrackerUrl": "https://github.com/darrenevans/wordsmith/issues",
+    "PackageType": "Package",
+    "Tags": [ "spelling", "grammar", "content quality", "editor", "productivity" ],
+    "Title": "Wordsmith "
+  }
