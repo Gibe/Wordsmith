@@ -12,10 +12,11 @@ your editors hit publish.
 - **Spelling checks work out of the box**, with zero setup - powered by an in-process
   [Hunspell](https://github.com/aarondandy/WeCantSpell.Hunspell) dictionary (bundled `en_GB`/`en_US`
   wordlists). No external service, no API key, no server to run.
-- **Grammar and style checking is an optional, bring-your-own-key upgrade** - point it at Google
-  Gemini, OpenAI, or Anthropic, and it checks tone, agreement, punctuation and style issues that a
-  dictionary alone can't catch. Configurable entirely from the backoffice (admin-only), no code or
-  file access required. Gemini has a genuine free tier with no credit card needed.
+- **Grammar and style checking is an optional upgrade, powered by [Umbraco.AI](https://github.com/umbraco/Umbraco.AI)**
+  - point it at Google Gemini, OpenAI, Anthropic, or any other Umbraco.AI provider, and it checks
+  tone, agreement, punctuation and style issues that a dictionary alone can't catch. Provider
+  credentials are configured once in Umbraco.AI's own backoffice settings (shared with any other
+  Umbraco.AI-powered package on the site), not stored by Wordsmith itself.
 - **In-editor checking**: spelling and grammar issues are underlined directly in the Tiptap rich
   text editor as you type, with a status bar and one-click "apply suggestion."
 - **Per-document scanning**: a "Grammar" tab on every document lets an editor scan just the page
@@ -26,48 +27,51 @@ your editors hit publish.
 
 ## Installation
 
-Requires Umbraco CMS 17 or later.
+Requires Umbraco CMS 17.5 or later.
 
 ```
 dotnet add package Umbraco.Community.Wordsmith
 ```
 
-Restart the site. Spelling checks are active immediately.
+Restart the site. Spelling checks are active immediately - no further setup needed.
 
 ## Configuration
 
-### Grammar provider (recommended: via the backoffice)
+### Grammar provider (via Umbraco.AI)
 
-Log in as an admin, go to **Content → Content Quality**, and use the **Grammar Provider Settings**
-panel to choose a provider and paste in an API key. This is stored (encrypted) in Umbraco's own
-database and takes effect immediately, no restart needed - ideal for site owners without access to
-the codebase.
+Grammar/style checking requires [Umbraco.AI](https://github.com/umbraco/Umbraco.AI) plus a
+provider package for whichever AI service you want to use:
 
-### Grammar provider (alternative: via appsettings.json)
+```
+dotnet add package Umbraco.AI
+dotnet add package Umbraco.AI.Google    # or Umbraco.AI.OpenAI / Umbraco.AI.Anthropic / etc.
+```
 
-For automated/scripted deployments, configure it in config instead. This is used as a fallback
-only when nothing has been saved via the backoffice UI:
+Then, as an admin in the backoffice, go to **Settings → AI** and:
+1. Create a **Connection** with your provider's API key (e.g. a free
+   [Google Gemini key](https://aistudio.google.com/app/apikey) - no credit card required).
+2. Create a **Profile** using that Connection, with the alias `wordsmith-grammar-check` (this
+   exact alias is how Wordsmith finds it - configurable, see below).
+
+That's it - grammar checking is active immediately, no restart needed. Without a matching Profile,
+Wordsmith simply runs spelling-only; nothing breaks.
 
 ```json
 {
   "Wordsmith": {
-    "GrammarProvider": {
-      "Provider": "Gemini",
-      "ApiKey": "your-api-key-here",
-      "Model": null,
-      "TimeoutSeconds": 20,
+    "Grammar": {
+      "ProfileAlias": "wordsmith-grammar-check",
       "ScanRequestIntervalMs": 1000
     }
   }
 }
 ```
 
-- `Provider`: `None` (default), `Gemini`, `OpenAi`, or `Anthropic`.
-- `ApiKey`: required unless `Provider` is `None`.
-- `Model`: optional - omit to use a sensible per-provider default (currently
-  `gemini-3.5-flash-lite`, `gpt-4o-mini`, `claude-haiku-4-5`).
+- `ProfileAlias`: the Umbraco.AI Profile alias Wordsmith requests. Change this if you want to point
+  Wordsmith at a different Profile than its default.
 - `ScanRequestIntervalMs`: minimum delay between grammar-provider calls during a full-site scan, to
-  stay comfortably under free-tier rate limits. Doesn't affect the interactive in-editor check.
+  stay comfortably under whatever rate limit your Connection is subject to. Doesn't affect the
+  interactive in-editor check.
 
 ### Spelling
 
@@ -96,6 +100,8 @@ Contributions to this package are most welcome! Please read the
   spelling engine.
 - Bundled `en_GB`/`en_US` Hunspell dictionaries - see
   [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) for full attribution.
+- [Umbraco.AI](https://github.com/umbraco/Umbraco.AI) for grammar/style checking - shared AI
+  Connections/Profiles infrastructure in the Umbraco backoffice.
 - Scaffolded using the community
   [opinionated-package-starter](https://github.com/LottePitcher/opinionated-package-starter)
   template.

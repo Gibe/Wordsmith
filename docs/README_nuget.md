@@ -9,9 +9,9 @@ your editors hit publish.
 
 - **Spelling checks work out of the box**, with zero setup - powered by an in-process Hunspell
   dictionary, no external service or API key required.
-- **Grammar and style checking is an optional upgrade**: bring your own API key for Google Gemini,
-  OpenAI, or Anthropic, configured entirely from the backoffice - no code or server access needed.
-  Gemini has a genuine free tier with no credit card required.
+- **Grammar and style checking is an optional upgrade, powered by [Umbraco.AI](https://github.com/umbraco/Umbraco.AI)**:
+  configure a Connection (your AI provider's API key) and a Profile once in Umbraco.AI's own
+  backoffice settings - shared with any other Umbraco.AI-powered package on the site.
 - **Check as you type**, right in the rich text editor, with inline underlines and suggested
   fixes.
 - **Scan a single page** from its own "Grammar" tab, or **scan the whole site** from a dashboard in
@@ -19,7 +19,7 @@ your editors hit publish.
 
 ## Installation
 
-Add the package to an existing Umbraco website (v17+) from NuGet:
+Add the package to an existing Umbraco website (v17.5+) from NuGet:
 
 ```
 dotnet add package Umbraco.Community.Wordsmith
@@ -29,17 +29,19 @@ Restart the site. Spelling checks are active immediately - no further configurat
 
 ## Enabling grammar checking
 
-1. Log in to the backoffice as an admin and go to **Content → Content Quality** dashboard.
-2. Under **Grammar Provider Settings**, choose a provider (Gemini, OpenAI, or Anthropic) and paste
-   in your API key.
-3. Click **Save**. Grammar/style checking is active immediately, no restart required.
+1. Add [Umbraco.AI](https://github.com/umbraco/Umbraco.AI) plus a provider package, e.g.:
+   ```
+   dotnet add package Umbraco.AI
+   dotnet add package Umbraco.AI.Google
+   ```
+2. As an admin in the backoffice, go to **Settings → AI**, create a **Connection** with your
+   provider's API key, then a **Profile** using it, aliased `wordsmith-grammar-check`.
 
 Don't have a key yet? [Get a free Google Gemini API key](https://aistudio.google.com/app/apikey) -
 no credit card needed.
 
-Prefer to configure it via `appsettings.json` instead (e.g. for automated deployments)? See the
-[GitHub README](https://github.com/djevy/wordsmith#configuration) for the equivalent config
-section.
+See the [GitHub README](https://github.com/djevy/wordsmith#configuration) for the full
+configuration options (e.g. using a different Profile alias).
 
 ## Third-party licenses
 
