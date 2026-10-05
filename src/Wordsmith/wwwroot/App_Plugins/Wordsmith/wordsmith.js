@@ -11,7 +11,7 @@ const a = [
     name: "Wordsmith Dashboard",
     alias: "Wordsmith.Dashboard",
     type: "dashboard",
-    element: () => import("./dashboard.element--q1_Xkyl.js"),
+    element: () => import("./dashboard.element-Ck0QRjfa.js"),
     weight: -10,
     meta: {
       label: "Content Quality",
@@ -29,7 +29,7 @@ const a = [
     type: "workspaceView",
     name: "Wordsmith Workspace View",
     alias: "Wordsmith.WorkspaceView.NodeScan",
-    element: () => import("./grammar-checker-workspace-view.element-CdwDt9in.js"),
+    element: () => import("./grammar-checker-workspace-view.element-CX7Cs4LB.js"),
     weight: 50,
     meta: {
       label: "Grammar",

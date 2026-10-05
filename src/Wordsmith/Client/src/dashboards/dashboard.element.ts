@@ -8,8 +8,6 @@ import {
 } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin } from "@umbraco-cms/backoffice/element-api";
 import type {
-  GrammarProviderName,
-  GrammarSettings,
   GrammarStatus,
   PageScanResult,
   ScanReportSummary,
@@ -17,20 +15,11 @@ import type {
 } from "../services/grammar-checker.types.js";
 import {
   exportReport,
-  getGrammarSettings,
   getGrammarStatus,
   getReport,
   listReports,
   scanSite,
-  updateGrammarSettings,
 } from "../services/grammar-checker.client.js";
-
-const GRAMMAR_PROVIDERS: Array<{ value: GrammarProviderName; label: string }> = [
-  { value: "None", label: "None (spelling only)" },
-  { value: "Gemini", label: "Google Gemini" },
-  { value: "OpenAi", label: "OpenAI" },
-  { value: "Anthropic", label: "Anthropic" },
-];
 
 @customElement("wordsmith-dashboard")
 export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
@@ -61,35 +50,10 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
   @state()
   private _grammarStatusError?: string;
 
-  @state()
-  private _grammarSettings?: GrammarSettings | null;
-
-  @state()
-  private _isSettingsLoading = false;
-
-  @state()
-  private _isSettingsSaving = false;
-
-  @state()
-  private _settingsError?: string;
-
-  @state()
-  private _settingsSavedMessage?: string;
-
-  @state()
-  private _formProvider: GrammarProviderName = "None";
-
-  @state()
-  private _formApiKey = "";
-
-  @state()
-  private _formModel = "";
-
   override connectedCallback(): void {
     super.connectedCallback();
     void this.#loadHistory(true);
     void this.#loadGrammarStatus();
-    void this.#loadGrammarSettings();
   }
 
   async #loadHistory(selectLatest: boolean) {
@@ -119,80 +83,6 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
       this._grammarStatusError = error instanceof Error ? error.message : "The grammar provider status could not be loaded.";
     }
   }
-
-  async #loadGrammarSettings() {
-    this._isSettingsLoading = true;
-    this._settingsError = undefined;
-
-    try {
-      // Returns null for non-admin users (403) - the settings form simply isn't shown then.
-      this._grammarSettings = await getGrammarSettings();
-      if (this._grammarSettings) {
-        this._formProvider = this._grammarSettings.provider;
-        this._formModel = this._grammarSettings.model ?? "";
-      }
-    } catch (error) {
-      this._settingsError = error instanceof Error ? error.message : "The grammar settings could not be loaded.";
-    } finally {
-      this._isSettingsLoading = false;
-    }
-  }
-
-  #onChangeFormProvider = (event: Event) => {
-    this._formProvider = (event.target as HTMLSelectElement).value as GrammarProviderName;
-  };
-
-  #onChangeFormApiKey = (event: Event) => {
-    this._formApiKey = (event.target as HTMLInputElement).value;
-  };
-
-  #onChangeFormModel = (event: Event) => {
-    this._formModel = (event.target as HTMLInputElement).value;
-  };
-
-  #onClickSaveSettings = async () => {
-    this._isSettingsSaving = true;
-    this._settingsError = undefined;
-    this._settingsSavedMessage = undefined;
-
-    try {
-      this._grammarSettings = await updateGrammarSettings({
-        provider: this._formProvider,
-        // Blank means "don't change the stored key"; the user must explicitly clear it via the
-        // "Remove key" button (which sends an empty string) rather than by leaving this blank.
-        apiKey: this._formApiKey.length > 0 ? this._formApiKey : undefined,
-        model: this._formModel.length > 0 ? this._formModel : undefined,
-      });
-      this._formApiKey = "";
-      this._settingsSavedMessage = "Grammar settings saved.";
-      await this.#loadGrammarStatus();
-    } catch (error) {
-      this._settingsError = error instanceof Error ? error.message : "Saving the grammar settings failed.";
-    } finally {
-      this._isSettingsSaving = false;
-    }
-  };
-
-  #onClickClearApiKey = async () => {
-    this._isSettingsSaving = true;
-    this._settingsError = undefined;
-    this._settingsSavedMessage = undefined;
-
-    try {
-      this._grammarSettings = await updateGrammarSettings({
-        provider: "None",
-        apiKey: "",
-      });
-      this._formProvider = "None";
-      this._formApiKey = "";
-      this._settingsSavedMessage = "API key removed; grammar checking is now disabled (spelling-only).";
-      await this.#loadGrammarStatus();
-    } catch (error) {
-      this._settingsError = error instanceof Error ? error.message : "Removing the API key failed.";
-    } finally {
-      this._isSettingsSaving = false;
-    }
-  };
 
   #onClickScan = async (event: Event) => {
     const buttonElement = event.currentTarget as HTMLElement & { state?: string };
@@ -248,7 +138,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
   #renderGrammarStatus() {
     return html`
       <uui-box headline="Grammar Provider">
-        <div slot="header">Spelling always runs locally; grammar/style checking is an optional BYO-key upgrade</div>
+        <div slot="header">Spelling always runs locally; grammar/style checking is powered by Umbraco.AI</div>
         ${this._grammarStatusError
           ? html`<p class="status-message">Grammar provider status is unavailable right now (${this._grammarStatusError}). Spelling checks still work.</p>`
           : this._grammarStatus
@@ -257,116 +147,14 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
               : html`
                   <p class="status-warning">
                     Grammar checking: <strong>not configured</strong> - spelling-only checks are active.
-                    An admin can enable it below (or via <code>appsettings.json</code>) to add full
-                    grammar/style checking.
+                  </p>
+                  <p>
+                    An admin can enable it in <a href="/umbraco/section/settings" target="_blank" rel="noreferrer noopener">Settings &rarr; AI</a>:
+                    create a Connection (API key for your AI provider of choice), then a Profile aliased
+                    <code>wordsmith-grammar-check</code>.
                   </p>
                 `
             : html`<p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Loading grammar provider status...</span></p>`}
-      </uui-box>
-    `;
-  }
-
-  #renderGrammarSettingsForm() {
-    if (this._isSettingsLoading || this._grammarSettings === undefined) {
-      return this._isSettingsLoading
-        ? html`
-            <uui-box headline="Grammar Provider Settings">
-              <p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Loading grammar provider settings...</span></p>
-            </uui-box>
-          `
-        : nothing;
-    }
-
-    if (this._grammarSettings === null) {
-      // Non-admin user - the settings endpoint returned 403. Nothing to show.
-      return nothing;
-    }
-
-    const settings = this._grammarSettings;
-
-    return html`
-      <uui-box headline="Grammar Provider Settings">
-        <div slot="header">
-          Configure grammar/style checking here - no code or file access needed.
-          ${settings.source === "Database"
-            ? nothing
-            : html`<em> Currently using the value configured in appsettings.json.</em>`}
-        </div>
-
-        <uui-form>
-          <div class="settings-field">
-            <label for="grammar-provider-select">Provider</label>
-            <select id="grammar-provider-select" .value=${this._formProvider} @change=${this.#onChangeFormProvider}>
-              ${GRAMMAR_PROVIDERS.map(
-                (option) => html`<option value=${option.value} ?selected=${option.value === this._formProvider}>${option.label}</option>`,
-              )}
-            </select>
-          </div>
-
-          ${this._formProvider !== "None"
-            ? html`
-                <div class="settings-field">
-                  <label for="grammar-api-key-input">API key</label>
-                  <input
-                    id="grammar-api-key-input"
-                    type="password"
-                    autocomplete="off"
-                    placeholder=${settings.apiKeyConfigured ? "•••••••• (leave blank to keep the current key)" : "Paste your API key"}
-                    .value=${this._formApiKey}
-                    @input=${this.#onChangeFormApiKey}
-                  />
-                  ${this._formProvider === "Gemini"
-                    ? html`
-                        <p class="settings-hint">
-                          <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer noopener">
-                            Get a free Google Gemini API key
-                          </a>
-                          - no credit card required.
-                        </p>
-                      `
-                    : nothing}
-                </div>
-
-                <div class="settings-field">
-                  <label for="grammar-model-input">Model override (optional)</label>
-                  <input
-                    id="grammar-model-input"
-                    type="text"
-                    placeholder="Leave blank to use the default model"
-                    .value=${this._formModel}
-                    @input=${this.#onChangeFormModel}
-                  />
-                </div>
-              `
-            : nothing}
-
-          <div class="primary-actions">
-            <uui-button
-              look="primary"
-              color="default"
-              state=${this._isSettingsSaving ? "waiting" : undefined}
-              ?disabled=${this._isSettingsSaving}
-              @click=${this.#onClickSaveSettings}
-            >
-              Save
-            </uui-button>
-            ${settings.apiKeyConfigured
-              ? html`
-                  <uui-button
-                    look="secondary"
-                    color="danger"
-                    ?disabled=${this._isSettingsSaving}
-                    @click=${this.#onClickClearApiKey}
-                  >
-                    Remove API key
-                  </uui-button>
-                `
-              : nothing}
-          </div>
-
-          ${this._settingsSavedMessage ? html`<p class="status-ok">${this._settingsSavedMessage}</p>` : nothing}
-          ${this._settingsError ? html`<p class="error-message">${this._settingsError}</p>` : nothing}
-        </uui-form>
       </uui-box>
     `;
   }
@@ -495,7 +283,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
                 <div class="issue-topline">
                   <span class="issue-property">${issue.propertyAlias}</span>
                   <span class="issue-type ${issue.issueType}">${issue.issueType}</span>
-                  <span class="issue-source issue-source--${issue.source.toLowerCase()}">${issue.source}</span>
+                  <span class="issue-source issue-source--${issue.source.toLowerCase().replace(".", "-")}">${issue.source}</span>
                 </div>
                 <p class="issue-message">${issue.message}</p>
                 ${issue.originalText
@@ -532,10 +320,9 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
 
         <div class="layout-main">
           ${this.#renderGrammarStatus()}
-          ${this.#renderGrammarSettingsForm()}
 
           <uui-box headline="Site Content Scan">
-            <div slot="header">Spelling (Hunspell) and grammar/style (BYO-key LLM) review, with saved reporting</div>
+            <div slot="header">Spelling (Hunspell) and grammar/style (Umbraco.AI) review, with saved reporting</div>
             <p>
               Scan text-bearing content properties, review saved reports, and export report files
               for follow-up tracking.
@@ -770,9 +557,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
         color: #8a2626;
       }
 
-      .issue-source--gemini,
-      .issue-source--openai,
-      .issue-source--anthropic {
+      .issue-source--umbraco-ai {
         background: #e6f0ff;
         color: #224d8f;
       }
@@ -834,34 +619,6 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
 
       .status-warning {
         color: #8a4b00;
-      }
-
-      .settings-field {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        margin-bottom: 14px;
-        max-width: 420px;
-      }
-
-      .settings-field label {
-        font-weight: 600;
-        font-size: 13px;
-      }
-
-      .settings-field select,
-      .settings-field input {
-        border: 1px solid #d6dde5;
-        border-radius: 6px;
-        padding: 8px 10px;
-        font-size: 14px;
-        font-family: inherit;
-      }
-
-      .settings-hint {
-        margin: 4px 0 0;
-        font-size: 12px;
-        color: #53606c;
       }
 
       .error-message {

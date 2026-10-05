@@ -1,7 +1,7 @@
 import { LitElement as $, nothing as o, html as a, css as k, state as p, customElement as S } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin as C } from "@umbraco-cms/backoffice/element-api";
 import { UMB_DOCUMENT_WORKSPACE_CONTEXT as E } from "@umbraco-cms/backoffice/document";
-import { c as A } from "./grammar-checker.client-BqOEqTdC.js";
+import { b as A } from "./grammar-checker.client-Ds08366q.js";
 var O = Object.defineProperty, T = Object.getOwnPropertyDescriptor, _ = (e) => {
   throw TypeError(e);
 }, l = (e, s, t, d) => {
@@ -110,7 +110,7 @@ b = function(e) {
                 <div class="issue-topline">
                   <span class="issue-property">${s.propertyAlias}</span>
                   <span class="issue-type ${s.issueType}">${s.issueType}</span>
-                  <span class="issue-source issue-source--${s.source.toLowerCase()}">${s.source}</span>
+                  <span class="issue-source issue-source--${s.source.toLowerCase().replace(".", "-")}">${s.source}</span>
                 </div>
                 <p class="issue-message">${s.message}</p>
                 ${s.originalText ? a`<p class="issue-snippet">Flagged: <span class="issue-flagged-text">${s.originalText}</span></p>` : o}
@@ -250,9 +250,7 @@ i.styles = k`
       color: #8a2626;
     }
 
-    .issue-source--gemini,
-    .issue-source--openai,
-    .issue-source--anthropic {
+    .issue-source--umbraco-ai {
       background: #e6f0ff;
       color: #224d8f;
     }
@@ -307,4 +305,4 @@ export {
   i as GrammarCheckerWorkspaceViewElement,
   M as default
 };
-//# sourceMappingURL=grammar-checker-workspace-view.element-CdwDt9in.js.map
+//# sourceMappingURL=grammar-checker-workspace-view.element-CX7Cs4LB.js.map

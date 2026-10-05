@@ -1,9 +1,10 @@
 /**
- * The engine that found an issue - "Hunspell" for in-process spelling checks, or the configured
- * LLM provider's name for grammar/style checks. Distinct from `issueType`, which is the issue's
- * category ("spelling"/"grammar"/"style"/...).
+ * The engine that found an issue - "Hunspell" for in-process spelling checks, or "Umbraco.AI" for
+ * grammar/style checks (powered by whichever provider the admin configured in Umbraco.AI's own
+ * backoffice settings). Distinct from `issueType`, which is the issue's category
+ * ("spelling"/"grammar"/"style"/...).
  */
-export type GrammarIssueSource = "Hunspell" | "Gemini" | "OpenAi" | "Anthropic";
+export type GrammarIssueSource = "Hunspell" | "Umbraco.AI";
 
 export interface GrammarIssue {
   propertyAlias: string;
@@ -65,35 +66,11 @@ export interface EditorGrammarCheckResult {
 }
 
 /**
- * ASSUMPTION: shape of `GET wordsmith/api/v1/grammar-status`, as specified in
- * the plan/task brief. Not confirmed against the backend controller at the
- * time this was written - check `WordsmithApiController.cs` and adjust if the
- * real response differs (e.g. field names/casing).
+ * Shape of `GET wordsmith/api/v1/grammar-status`. `configured` reflects whether an Umbraco.AI
+ * Profile aliased `wordsmith-grammar-check` exists (a cheap lookup, not a live AI call) -
+ * provider/model/credentials are entirely Umbraco.AI's concern now.
  */
 export interface GrammarStatus {
   provider: string;
   configured: boolean;
-}
-
-/** The four supported grammar provider values, matching the backend `GrammarProvider` enum. */
-export type GrammarProviderName = "None" | "Gemini" | "OpenAi" | "Anthropic";
-
-/**
- * Effective grammar provider settings, editable from the backoffice by an admin via
- * `GET/PUT wordsmith/api/v1/grammar-settings`. Admin-only - a non-admin editor's request to
- * these endpoints gets a 403, which the settings UI treats as "hide the settings form".
- */
-export interface GrammarSettings {
-  provider: GrammarProviderName;
-  apiKeyConfigured: boolean;
-  model?: string;
-  /** "Database" once configured via this UI, otherwise "Configuration" (appsettings.json). */
-  source: "Database" | "Configuration";
-}
-
-export interface UpdateGrammarSettingsRequest {
-  provider: GrammarProviderName;
-  /** Omit to keep the currently-stored key untouched; pass "" to clear it. */
-  apiKey?: string;
-  model?: string;
 }

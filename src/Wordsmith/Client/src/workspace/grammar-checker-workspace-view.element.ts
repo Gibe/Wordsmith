@@ -131,7 +131,7 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
                 <div class="issue-topline">
                   <span class="issue-property">${issue.propertyAlias}</span>
                   <span class="issue-type ${issue.issueType}">${issue.issueType}</span>
-                  <span class="issue-source issue-source--${issue.source.toLowerCase()}">${issue.source}</span>
+                  <span class="issue-source issue-source--${issue.source.toLowerCase().replace(".", "-")}">${issue.source}</span>
                 </div>
                 <p class="issue-message">${issue.message}</p>
                 ${issue.originalText
@@ -308,9 +308,7 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
       color: #8a2626;
     }
 
-    .issue-source--gemini,
-    .issue-source--openai,
-    .issue-source--anthropic {
+    .issue-source--umbraco-ai {
       background: #e6f0ff;
       color: #224d8f;
     }
