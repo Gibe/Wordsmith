@@ -18,6 +18,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Local dev/testing only - the Wordsmith package itself only depends on core Umbraco.AI;
+         a real site picks whichever provider(s) match the Connections it wants to configure. -->
+    <PackageReference Include="Umbraco.AI.Google" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Wordsmith\Wordsmith.csproj" />
   </ItemGroup>
 

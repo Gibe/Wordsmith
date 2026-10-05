@@ -33,6 +33,7 @@
     <PackageReference Include="Umbraco.Cms.Api.Management" />
     <PackageReference Include="WeCantSpell.Hunspell" />
     <PackageReference Include="ClosedXML" />
+    <PackageReference Include="Umbraco.AI" />
   </ItemGroup>
 
   <ItemGroup>
