@@ -1,0 +1,120 @@
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Moq;
+using Umbraco.AI.Core.Chat;
+using Umbraco.AI.Core.InlineChat;
+using Wordsmith.Models;
+using Wordsmith.Options;
+using Wordsmith.Services.Grammar;
+using Xunit;
+
+namespace Wordsmith.Tests;
+
+public class UmbracoAiGrammarCheckClientTests
+{
+    private static UmbracoAiGrammarCheckClient CreateClient(Mock<IAIChatService> chatService)
+    {
+        var options = Microsoft.Extensions.Options.Options.Create(new GrammarOptions { ProfileAlias = "wordsmith-grammar-check" });
+        return new UmbracoAiGrammarCheckClient(chatService.Object, options, NullLogger<UmbracoAiGrammarCheckClient>.Instance);
+    }
+
+    private static ChatResponse TextResponse(string text) => new(new ChatMessage(ChatRole.Assistant, text));
+
+    [Fact]
+    public async Task CheckAsync_ValidJsonResponse_ReturnsMappedIssues()
+    {
+        var chatService = new Mock<IAIChatService>();
+        chatService
+            .Setup(s => s.GetChatResponseAsync(
+                It.IsAny<Action<AIChatBuilder>>(),
+                It.IsAny<IEnumerable<ChatMessage>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TextResponse("""
+                {"issues":[{"originalText":"teh","offset":0,"length":3,"message":"Typo","suggestions":["the"],"issueType":"spelling"}]}
+                """));
+
+        var client = CreateClient(chatService);
+
+        IReadOnlyList<GrammarIssueDto> issues = await client.CheckAsync("teh cat sat", "en");
+
+        Assert.Single(issues);
+        Assert.Equal("teh", issues[0].OriginalText);
+        Assert.Equal("Umbraco.AI", issues[0].Source);
+        Assert.Equal("spelling", issues[0].IssueType);
+        Assert.Equal("the", issues[0].Suggestions[0]);
+    }
+
+    [Fact]
+    public async Task CheckAsync_ResponseWrappedInCodeFence_StillParses()
+    {
+        var chatService = new Mock<IAIChatService>();
+        chatService
+            .Setup(s => s.GetChatResponseAsync(
+                It.IsAny<Action<AIChatBuilder>>(),
+                It.IsAny<IEnumerable<ChatMessage>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TextResponse("""
+                ```json
+                {"issues":[]}
+                ```
+                """));
+
+        var client = CreateClient(chatService);
+
+        IReadOnlyList<GrammarIssueDto> issues = await client.CheckAsync("Hello world", "en");
+
+        Assert.Empty(issues);
+    }
+
+    [Fact]
+    public async Task CheckAsync_MalformedJson_ThrowsGrammarResponseFormatException()
+    {
+        var chatService = new Mock<IAIChatService>();
+        chatService
+            .Setup(s => s.GetChatResponseAsync(
+                It.IsAny<Action<AIChatBuilder>>(),
+                It.IsAny<IEnumerable<ChatMessage>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TextResponse("not json at all"));
+
+        var client = CreateClient(chatService);
+
+        await Assert.ThrowsAsync<GrammarResponseFormatException>(() => client.CheckAsync("Hello world", "en"));
+    }
+
+    [Fact]
+    public async Task CheckAsync_EmptyResponseText_ThrowsGrammarResponseFormatException()
+    {
+        var chatService = new Mock<IAIChatService>();
+        chatService
+            .Setup(s => s.GetChatResponseAsync(
+                It.IsAny<Action<AIChatBuilder>>(),
+                It.IsAny<IEnumerable<ChatMessage>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TextResponse(""));
+
+        var client = CreateClient(chatService);
+
+        await Assert.ThrowsAsync<GrammarResponseFormatException>(() => client.CheckAsync("Hello world", "en"));
+    }
+
+    [Fact]
+    public async Task CheckAsync_ChatServiceThrows_WrapsInGrammarProviderException()
+    {
+        var chatService = new Mock<IAIChatService>();
+        chatService
+            .Setup(s => s.GetChatResponseAsync(
+                It.IsAny<Action<AIChatBuilder>>(),
+                It.IsAny<IEnumerable<ChatMessage>>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("No profile found for alias 'wordsmith-grammar-check'."));
+
+        var client = CreateClient(chatService);
+
+        GrammarProviderException exception = await Assert.ThrowsAsync<GrammarProviderException>(
+            () => client.CheckAsync("Hello world", "en"));
+
+        Assert.Contains("wordsmith-grammar-check", exception.Message);
+    }
+}

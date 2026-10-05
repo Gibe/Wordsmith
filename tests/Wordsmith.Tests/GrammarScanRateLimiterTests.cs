@@ -11,7 +11,7 @@ public class GrammarScanRateLimiterTests
     [Fact]
     public async Task WaitAsync_SecondCallWithinInterval_IsDelayed()
     {
-        var options = Microsoft.Extensions.Options.Options.Create(new GrammarProviderOptions { ScanRequestIntervalMs = 150 });
+        var options = Microsoft.Extensions.Options.Options.Create(new GrammarOptions { ScanRequestIntervalMs = 150 });
         var limiter = new GrammarScanRateLimiter(options);
 
         var stopwatch = Stopwatch.StartNew();
@@ -25,7 +25,7 @@ public class GrammarScanRateLimiterTests
     [Fact]
     public async Task WaitAsync_IntervalZero_DoesNotDelay()
     {
-        var options = Microsoft.Extensions.Options.Options.Create(new GrammarProviderOptions { ScanRequestIntervalMs = 0 });
+        var options = Microsoft.Extensions.Options.Options.Create(new GrammarOptions { ScanRequestIntervalMs = 0 });
         var limiter = new GrammarScanRateLimiter(options);
 
         var stopwatch = Stopwatch.StartNew();
