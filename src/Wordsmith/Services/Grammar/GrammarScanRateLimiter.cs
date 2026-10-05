@@ -18,10 +18,10 @@ public interface IGrammarScanRateLimiter
 public sealed class GrammarScanRateLimiter : IGrammarScanRateLimiter
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private readonly IOptions<GrammarProviderOptions> _options;
+    private readonly IOptions<GrammarOptions> _options;
     private DateTime _lastCallUtc = DateTime.MinValue;
 
-    public GrammarScanRateLimiter(IOptions<GrammarProviderOptions> options)
+    public GrammarScanRateLimiter(IOptions<GrammarOptions> options)
     {
         _options = options;
     }

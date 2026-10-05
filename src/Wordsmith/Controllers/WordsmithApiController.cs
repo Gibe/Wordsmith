@@ -1,10 +1,10 @@
 using Asp.Versioning;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using Umbraco.AI.Core.Profiles;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Security;
-using Umbraco.Cms.Web.Common.Authorization;
 using Wordsmith.Models;
 using Wordsmith.Options;
 using Wordsmith.Persistence;
@@ -23,9 +23,9 @@ namespace Wordsmith.Controllers
         private readonly IScanReportStore _scanReportStore;
         private readonly IScanReportExporter _scanReportExporter;
         private readonly ISpellCheckService _spellCheckService;
-        private readonly IGrammarProviderFactory _grammarProviderFactory;
-        private readonly IGrammarProviderSettingsProvider _grammarProviderSettingsProvider;
-        private readonly IGrammarProviderSettingsStore _grammarProviderSettingsStore;
+        private readonly IGrammarCheckClient _grammarCheckClient;
+        private readonly IAIProfileService _profileService;
+        private readonly GrammarOptions _grammarOptions;
 
         public WordsmithApiController(
             IBackOfficeSecurityAccessor backOfficeSecurityAccessor,
@@ -33,18 +33,18 @@ namespace Wordsmith.Controllers
             IScanReportStore scanReportStore,
             IScanReportExporter scanReportExporter,
             ISpellCheckService spellCheckService,
-            IGrammarProviderFactory grammarProviderFactory,
-            IGrammarProviderSettingsProvider grammarProviderSettingsProvider,
-            IGrammarProviderSettingsStore grammarProviderSettingsStore)
+            IGrammarCheckClient grammarCheckClient,
+            IAIProfileService profileService,
+            IOptions<GrammarOptions> grammarOptions)
         {
             _backOfficeSecurityAccessor = backOfficeSecurityAccessor;
             _contentScanService = contentScanService;
             _scanReportStore = scanReportStore;
             _scanReportExporter = scanReportExporter;
             _spellCheckService = spellCheckService;
-            _grammarProviderFactory = grammarProviderFactory;
-            _grammarProviderSettingsProvider = grammarProviderSettingsProvider;
-            _grammarProviderSettingsStore = grammarProviderSettingsStore;
+            _grammarCheckClient = grammarCheckClient;
+            _profileService = profileService;
+            _grammarOptions = grammarOptions.Value;
         }
 
         [HttpGet("ping")]
@@ -55,63 +55,23 @@ namespace Wordsmith.Controllers
         [ProducesResponseType<IUser>(StatusCodes.Status200OK)]
         public IUser? WhoAmI() => _backOfficeSecurityAccessor.BackOfficeSecurity?.CurrentUser;
 
+        /// <summary>
+        /// Reports whether grammar/style checking is ready to use - i.e. whether an Umbraco.AI
+        /// Profile aliased <see cref="GrammarOptions.ProfileAlias"/> exists. This is a cheap
+        /// profile-lookup, not a live AI call, so it's safe to show on every dashboard load.
+        /// Provider/model/credentials are entirely Umbraco.AI's concern now; configure them in
+        /// Umbraco.AI's own backoffice settings.
+        /// </summary>
         [HttpGet("grammar-status")]
         [ProducesResponseType<Models.GrammarStatusDto>(StatusCodes.Status200OK)]
-        public Models.GrammarStatusDto GrammarStatus()
+        public async Task<Models.GrammarStatusDto> GrammarStatus(CancellationToken cancellationToken)
         {
-            GrammarProviderOptions effective = _grammarProviderSettingsProvider.GetEffective();
+            bool configured = await _profileService.GetProfileByAliasAsync(_grammarOptions.ProfileAlias, cancellationToken) is not null;
             return new Models.GrammarStatusDto
             {
-                Provider = effective.Provider.ToString(),
-                Configured = effective.Provider != GrammarProvider.None
+                Provider = "Umbraco.AI",
+                Configured = configured
             };
-        }
-
-        /// <summary>
-        /// Grammar provider settings management - restricted to Umbraco admins, since it stores
-        /// third-party API keys. Lets a site owner without access to appsettings.json/the
-        /// codebase configure grammar checking entirely from the backoffice.
-        /// </summary>
-        [HttpGet("grammar-settings")]
-        [Authorize(Policy = AuthorizationPolicies.RequireAdminAccess)]
-        [ProducesResponseType<GrammarSettingsDto>(StatusCodes.Status200OK)]
-        public GrammarSettingsDto GrammarSettings()
-        {
-            GrammarProviderOptions effective = _grammarProviderSettingsProvider.GetEffective();
-            return new GrammarSettingsDto
-            {
-                Provider = effective.Provider.ToString(),
-                ApiKeyConfigured = !string.IsNullOrEmpty(effective.ApiKey),
-                Model = effective.Model,
-                Source = _grammarProviderSettingsProvider.GetSource().ToString()
-            };
-        }
-
-        [HttpPut("grammar-settings")]
-        [Authorize(Policy = AuthorizationPolicies.RequireAdminAccess)]
-        [ProducesResponseType<GrammarSettingsDto>(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public ActionResult<GrammarSettingsDto> UpdateGrammarSettings(UpdateGrammarSettingsRequestDto request)
-        {
-            if (!Enum.TryParse(request.Provider, ignoreCase: true, out GrammarProvider provider))
-            {
-                return BadRequest($"Unknown provider '{request.Provider}'.");
-            }
-
-            if (provider != GrammarProvider.None)
-            {
-                bool willHaveApiKey = !string.IsNullOrEmpty(request.ApiKey)
-                    || (request.ApiKey is null && !string.IsNullOrEmpty(_grammarProviderSettingsProvider.GetEffective().ApiKey));
-
-                if (!willHaveApiKey)
-                {
-                    return BadRequest($"An API key is required to use provider '{provider}'.");
-                }
-            }
-
-            _grammarProviderSettingsStore.Save(provider, request.ApiKey, request.Model);
-
-            return GrammarSettings();
         }
 
         [HttpGet("scan")]
@@ -197,9 +157,8 @@ namespace Wordsmith.Controllers
 
             try
             {
-                IGrammarCheckClient grammarClient = _grammarProviderFactory.GetClient();
                 string language = string.IsNullOrWhiteSpace(culture) ? "en" : culture;
-                IReadOnlyList<GrammarIssueDto> grammarIssues = await grammarClient.CheckAsync(text, language, cancellationToken);
+                IReadOnlyList<GrammarIssueDto> grammarIssues = await _grammarCheckClient.CheckAsync(text, language, cancellationToken);
                 issues.AddRange(grammarIssues);
             }
             catch (OperationCanceledException)

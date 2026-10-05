@@ -30,31 +30,15 @@ namespace Wordsmith.Composers
             builder.Services.AddOptions<SpellingOptions>()
                 .Bind(builder.Config.GetSection(SpellingOptions.SectionName));
 
-            builder.Services.AddSingleton<IValidateOptions<GrammarProviderOptions>, GrammarProviderOptionsValidator>();
-            builder.Services.AddOptions<GrammarProviderOptions>()
-                .Bind(builder.Config.GetSection("Wordsmith:GrammarProvider"))
-                .ValidateDataAnnotations()
-                .ValidateOnStart();
+            builder.Services.AddOptions<GrammarOptions>()
+                .Bind(builder.Config.GetSection(GrammarOptions.SectionName));
 
             builder.Services.AddSingleton<ISpellCheckService, HunspellSpellCheckService>();
 
-            builder.Services.AddSingleton<IGrammarProviderSettingsStore, GrammarProviderSettingsStore>();
-            builder.Services.AddSingleton<IGrammarProviderSettingsProvider, GrammarProviderSettingsProvider>();
-
-            builder.Services.AddHttpClient<GeminiGrammarCheckClient>();
-            builder.Services.AddKeyedSingleton<IGrammarCheckClient>(GrammarProvider.Gemini,
-                (sp, _) => sp.GetRequiredService<GeminiGrammarCheckClient>());
-
-            builder.Services.AddHttpClient<OpenAiGrammarCheckClient>();
-            builder.Services.AddKeyedSingleton<IGrammarCheckClient>(GrammarProvider.OpenAi,
-                (sp, _) => sp.GetRequiredService<OpenAiGrammarCheckClient>());
-
-            builder.Services.AddHttpClient<AnthropicGrammarCheckClient>();
-            builder.Services.AddKeyedSingleton<IGrammarCheckClient>(GrammarProvider.Anthropic,
-                (sp, _) => sp.GetRequiredService<AnthropicGrammarCheckClient>());
-
-            builder.Services.AddKeyedSingleton<IGrammarCheckClient, NullGrammarCheckClient>(GrammarProvider.None);
-            builder.Services.AddSingleton<IGrammarProviderFactory, GrammarProviderFactory>();
+            // Grammar/style checking goes through Umbraco.AI - provider/model/credentials are an
+            // admin concern configured in Umbraco.AI's own backoffice (a Connection + a Profile),
+            // not something Wordsmith stores itself.
+            builder.Services.AddSingleton<IGrammarCheckClient, UmbracoAiGrammarCheckClient>();
             builder.Services.AddSingleton<IGrammarScanRateLimiter, GrammarScanRateLimiter>();
 
             builder.Services.AddSingleton<ITextPropertyExtractor, TextPropertyExtractor>();

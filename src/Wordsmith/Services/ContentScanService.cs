@@ -11,8 +11,8 @@ namespace Wordsmith.Services;
 /// <summary>
 /// Scans content nodes for text (including text nested inside Block List/Grid items) and
 /// checks it for both spelling issues (<see cref="ISpellCheckService"/>, always run) and
-/// grammar/style issues (<see cref="IGrammarCheckClient"/> resolved via
-/// <see cref="IGrammarProviderFactory"/>; a no-op when no provider is configured).
+/// grammar/style issues (<see cref="IGrammarCheckClient"/>, backed by Umbraco.AI; fails
+/// gracefully to spelling-only when no Connection/Profile is configured).
 /// Both sets of issues are merged into each page's issue list as <see cref="GrammarIssueDto"/>
 /// entries, tagged via <see cref="GrammarIssueDto.Source"/> ("Hunspell" or the LLM provider's name) so callers
 /// and exports can tell them apart.
@@ -24,7 +24,7 @@ public class ContentScanService : IContentScanService
     private readonly IContentService _contentService;
     private readonly ITextPropertyExtractor _textPropertyExtractor;
     private readonly ISpellCheckService _spellCheckService;
-    private readonly IGrammarProviderFactory _grammarProviderFactory;
+    private readonly IGrammarCheckClient _grammarCheckClient;
     private readonly IGrammarScanRateLimiter _rateLimiter;
     private readonly IPublishedUrlProvider _publishedUrlProvider;
     private readonly ILogger<ContentScanService> _logger;
@@ -33,7 +33,7 @@ public class ContentScanService : IContentScanService
         IContentService contentService,
         ITextPropertyExtractor textPropertyExtractor,
         ISpellCheckService spellCheckService,
-        IGrammarProviderFactory grammarProviderFactory,
+        IGrammarCheckClient grammarCheckClient,
         IGrammarScanRateLimiter rateLimiter,
         IPublishedUrlProvider publishedUrlProvider,
         ILogger<ContentScanService> logger)
@@ -41,7 +41,7 @@ public class ContentScanService : IContentScanService
         _contentService = contentService;
         _textPropertyExtractor = textPropertyExtractor;
         _spellCheckService = spellCheckService;
-        _grammarProviderFactory = grammarProviderFactory;
+        _grammarCheckClient = grammarCheckClient;
         _rateLimiter = rateLimiter;
         _publishedUrlProvider = publishedUrlProvider;
         _logger = logger;
@@ -84,8 +84,6 @@ public class ContentScanService : IContentScanService
         int totalPropertiesChecked = 0;
         int totalIssues = 0;
 
-        IGrammarCheckClient grammarClient = _grammarProviderFactory.GetClient();
-
         foreach (IContent node in nodes)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -116,18 +114,16 @@ public class ContentScanService : IContentScanService
                         warnings.Add($"Skipped spell check for {node.Name} ({node.Id})/{extracted.PropertyPath}: {exception.Message}");
                     }
 
-                    // Grammar: no-op when no provider is configured (NullGrammarCheckClient).
+                    // Grammar: degrades gracefully (warning, spelling-only) if Umbraco.AI has no
+                    // Connection/Profile configured for the checked alias.
                     try
                     {
-                        if (grammarClient is not NullGrammarCheckClient)
-                        {
-                            // Throttle real provider calls so a scan with many properties
-                            // doesn't exceed the provider's (often free-tier) rate limits.
-                            await _rateLimiter.WaitAsync(cancellationToken);
-                        }
+                        // Throttle calls so a scan with many properties doesn't exceed whatever
+                        // rate limit the admin's configured Connection is subject to.
+                        await _rateLimiter.WaitAsync(cancellationToken);
 
                         IReadOnlyList<GrammarIssueDto> grammarIssues =
-                            await grammarClient.CheckAsync(textToCheck, "en", cancellationToken);
+                            await _grammarCheckClient.CheckAsync(textToCheck, "en", cancellationToken);
                         pageIssues.AddRange(grammarIssues);
                     }
                     catch (OperationCanceledException)
