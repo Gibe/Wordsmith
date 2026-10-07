@@ -776,14 +776,19 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
       }
 
       .loading-icon {
-        display: inline-grid;
-        place-items: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         width: 16px;
         height: 16px;
         flex-shrink: 0;
+        line-height: 0;
       }
 
       .loading-icon uui-loader-circle {
+        display: block;
+        margin: 0;
+        font-size: 16px;
         --uui-loader-circle-size: 16px;
       }
 

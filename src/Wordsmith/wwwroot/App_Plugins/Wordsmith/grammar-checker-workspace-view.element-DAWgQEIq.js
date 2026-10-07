@@ -1,14 +1,14 @@
-import { LitElement as C, nothing as c, html as a, css as I, state as d, customElement as E } from "@umbraco-cms/backoffice/external/lit";
+import { LitElement as C, nothing as c, html as a, css as I, state as p, customElement as E } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin as A } from "@umbraco-cms/backoffice/element-api";
 import { UMB_DOCUMENT_WORKSPACE_CONTEXT as T } from "@umbraco-cms/backoffice/document";
 import { b as W } from "./grammar-checker.client-Ds08366q.js";
 import { g as O, a as L, w as M, i as K } from "./scan-result.utils-DZbSlHuU.js";
 var P = Object.defineProperty, N = Object.getOwnPropertyDescriptor, x = (e) => {
   throw TypeError(e);
-}, l = (e, s, t, p) => {
-  for (var o = p > 1 ? void 0 : p ? N(s, t) : s, u = e.length - 1, g; u >= 0; u--)
-    (g = e[u]) && (o = (p ? g(s, t, o) : g(o)) || o);
-  return p && o && P(s, t, o), o;
+}, l = (e, s, t, d) => {
+  for (var o = d > 1 ? void 0 : d ? N(s, t) : s, u = e.length - 1, g; u >= 0; u--)
+    (g = e[u]) && (o = (d ? g(s, t, o) : g(o)) || o);
+  return d && o && P(s, t, o), o;
 }, v = (e, s, t) => s.has(e) || x("Cannot " + t), w = (e, s, t) => (v(e, s, "read from private field"), t ? t.call(e) : s.get(e)), h = (e, s, t) => s.has(e) ? x("Cannot add the same private member more than once") : s instanceof WeakSet ? s.add(e) : s.set(e, t), n = (e, s, t) => (v(e, s, "access private method"), t), m, _, r, b, y, $, f, k, S;
 const G = 2, z = `wordsmith:scan-node:v${G}:`;
 let i = class extends A(C) {
@@ -209,14 +209,19 @@ i.styles = I`
     }
 
     .loading-icon {
-      display: inline-grid;
-      place-items: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       width: 16px;
       height: 16px;
       flex-shrink: 0;
+      line-height: 0;
     }
 
     .loading-icon uui-loader-circle {
+      display: block;
+      margin: 0;
+      font-size: 16px;
       --uui-loader-circle-size: 16px;
     }
 
@@ -306,22 +311,22 @@ i.styles = I`
     }
   `;
 l([
-  d()
+  p()
 ], i.prototype, "_result", 2);
 l([
-  d()
+  p()
 ], i.prototype, "_scannedAt", 2);
 l([
-  d()
+  p()
 ], i.prototype, "_error", 2);
 l([
-  d()
+  p()
 ], i.prototype, "_contentKey", 2);
 l([
-  d()
+  p()
 ], i.prototype, "_isLoading", 2);
 l([
-  d()
+  p()
 ], i.prototype, "_canManageIgnoredWords", 2);
 i = l([
   E("grammar-checker-workspace-view")
@@ -331,4 +336,4 @@ export {
   i as GrammarCheckerWorkspaceViewElement,
   B as default
 };
-//# sourceMappingURL=grammar-checker-workspace-view.element-Dh3LaQi0.js.map
+//# sourceMappingURL=grammar-checker-workspace-view.element-DAWgQEIq.js.map

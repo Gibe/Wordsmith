@@ -8,10 +8,10 @@ var X = Object.defineProperty, Y = Object.getOwnPropertyDescriptor, E = (e) => {
   for (var d = c > 1 ? void 0 : c ? Y(s, t) : s, y = e.length - 1, _; y >= 0; y--)
     (_ = e[y]) && (d = (c ? _(s, t, d) : _(d)) || d);
   return c && d && X(s, t, d), d;
-}, S = (e, s, t) => s.has(e) || E("Cannot " + t), u = (e, s, t) => (S(e, s, "read from private field"), t ? t.call(e) : s.get(e)), g = (e, s, t) => s.has(e) ? E("Cannot add the same private member more than once") : s instanceof WeakSet ? s.add(e) : s.set(e, t), i = (e, s, t) => (S(e, s, "access private method"), t), a, C, h, b, m, L, T, x, A, v, w, f, R, P, z, H, M, O, D, $;
+}, S = (e, s, t) => s.has(e) || E("Cannot " + t), u = (e, s, t) => (S(e, s, "read from private field"), t ? t.call(e) : s.get(e)), g = (e, s, t) => s.has(e) ? E("Cannot add the same private member more than once") : s instanceof WeakSet ? s.add(e) : s.set(e, t), i = (e, s, t) => (S(e, s, "access private method"), t), a, C, h, v, m, L, T, x, A, b, w, f, R, z, P, H, M, O, D, $;
 let o = class extends j(N) {
   constructor() {
-    super(...arguments), g(this, a), this._history = [], this._isLoading = !1, this._isHistoryLoading = !1, this._isExporting = !1, this._ignoredWords = { words: [], canManage: !1 }, this._ignoredWordInput = "", g(this, b, (e) => i(this, a, h).call(this, () => k(e), () => {
+    super(...arguments), g(this, a), this._history = [], this._isLoading = !1, this._isHistoryLoading = !1, this._isExporting = !1, this._ignoredWords = { words: [], canManage: !1 }, this._ignoredWordInput = "", g(this, v, (e) => i(this, a, h).call(this, () => k(e), () => {
       this._result && (this._result = I(this._result, e));
     })), g(this, m, () => {
       const e = this._ignoredWordInput.trim();
@@ -19,7 +19,7 @@ let o = class extends j(N) {
         return i(this, a, h).call(this, () => k(e), () => {
           this._ignoredWordInput = "", this._result && (this._result = I(this._result, e));
         });
-    }), g(this, v, async (e) => {
+    }), g(this, b, async (e) => {
       const s = e.currentTarget;
       s.state = "waiting", this._isLoading = !0, this._error = void 0;
       try {
@@ -75,7 +75,7 @@ let o = class extends j(N) {
                 look="primary"
                 state=${this._isLoading ? "waiting" : void 0}
                 ?disabled=${this._isLoading}
-                @click=${u(this, v)}
+                @click=${u(this, b)}
               >
                 Scan Site
               </uui-button>
@@ -88,12 +88,12 @@ let o = class extends j(N) {
             </div>
             ${this._isLoading ? r`<p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Scanning content and saving report...</span></p>` : p}
             ${this._error ? r`<p class="error-message">${this._error}</p>` : p}
-            ${i(this, a, P).call(this)}
+            ${i(this, a, z).call(this)}
           </uui-box>
 
           ${i(this, a, L).call(this)}
           ${i(this, a, H).call(this)}
-          ${i(this, a, z).call(this)}
+          ${i(this, a, P).call(this)}
           ${this._result?.pages.map((e) => i(this, a, O).call(this, e))}
         </div>
       </div>
@@ -116,7 +116,7 @@ h = async function(e, s) {
     this._ignoredWordsError = t instanceof Error ? t.message : "The ignore list could not be updated.";
   }
 };
-b = /* @__PURE__ */ new WeakMap();
+v = /* @__PURE__ */ new WeakMap();
 m = /* @__PURE__ */ new WeakMap();
 L = function() {
   const { words: e, canManage: s } = this._ignoredWords;
@@ -164,7 +164,7 @@ T = function(e) {
           compact
           look="outline"
           label=${`Ignore the word ${e.originalText} everywhere`}
-          @click=${() => u(this, b).call(this, e.originalText)}
+          @click=${() => u(this, v).call(this, e.originalText)}
         >Ignore word</uui-button>` : p;
 };
 x = async function(e) {
@@ -185,7 +185,7 @@ A = async function() {
     this._grammarStatusError = e instanceof Error ? e.message : "The grammar provider status could not be loaded.";
   }
 };
-v = /* @__PURE__ */ new WeakMap();
+b = /* @__PURE__ */ new WeakMap();
 w = /* @__PURE__ */ new WeakMap();
 f = /* @__PURE__ */ new WeakMap();
 R = function() {
@@ -205,7 +205,7 @@ R = function() {
       </uui-box>
     `;
 };
-P = function() {
+z = function() {
   return this._result ? r`
       <div class="report-meta">
         <span>${i(this, a, D).call(this) ? "Viewing latest saved report" : "Viewing historical report"}</span>
@@ -231,7 +231,7 @@ P = function() {
       </div>
     ` : r`<p>Run a scan to review spelling and grammar issues across your site.</p>`;
 };
-z = function() {
+P = function() {
   return this._result?.warnings.length ? r`
       <uui-box headline="Warnings">
         <ul class="warnings">
@@ -632,14 +632,19 @@ o.styles = [
       }
 
       .loading-icon {
-        display: inline-grid;
-        place-items: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         width: 16px;
         height: 16px;
         flex-shrink: 0;
+        line-height: 0;
       }
 
       .loading-icon uui-loader-circle {
+        display: block;
+        margin: 0;
+        font-size: 16px;
         --uui-loader-circle-size: 16px;
       }
 
@@ -717,4 +722,4 @@ export {
   o as WordsmithDashboardElement,
   te as default
 };
-//# sourceMappingURL=dashboard.element-DjLI-cFd.js.map
+//# sourceMappingURL=dashboard.element-BAYxfiJR.js.map
