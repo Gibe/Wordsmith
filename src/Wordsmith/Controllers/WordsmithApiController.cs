@@ -1,10 +1,13 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Umbraco.AI.Core.Profiles;
 using Umbraco.Cms.Core.Models.Membership;
 using Umbraco.Cms.Core.Security;
+using Umbraco.Cms.Web.Common.Authorization;
+using Umbraco.Extensions;
 using Wordsmith.Models;
 using Wordsmith.Options;
 using Wordsmith.Persistence;
@@ -23,6 +26,7 @@ namespace Wordsmith.Controllers
         private readonly IScanReportStore _scanReportStore;
         private readonly IScanReportExporter _scanReportExporter;
         private readonly ISpellCheckService _spellCheckService;
+        private readonly IIgnoredWordStore _ignoredWordStore;
         private readonly IGrammarCheckClient _grammarCheckClient;
         private readonly IAIProfileService _profileService;
         private readonly GrammarOptions _grammarOptions;
@@ -33,6 +37,7 @@ namespace Wordsmith.Controllers
             IScanReportStore scanReportStore,
             IScanReportExporter scanReportExporter,
             ISpellCheckService spellCheckService,
+            IIgnoredWordStore ignoredWordStore,
             IGrammarCheckClient grammarCheckClient,
             IAIProfileService profileService,
             IOptions<GrammarOptions> grammarOptions)
@@ -42,6 +47,7 @@ namespace Wordsmith.Controllers
             _scanReportStore = scanReportStore;
             _scanReportExporter = scanReportExporter;
             _spellCheckService = spellCheckService;
+            _ignoredWordStore = ignoredWordStore;
             _grammarCheckClient = grammarCheckClient;
             _profileService = profileService;
             _grammarOptions = grammarOptions.Value;
@@ -73,6 +79,44 @@ namespace Wordsmith.Controllers
                 Configured = configured
             };
         }
+
+        /// <summary>
+        /// The site-wide list of words the spell checker ignores. Anyone with content access can
+        /// read it; only administrators can change it (see <see cref="IgnoredWordsDto.CanManage"/>).
+        /// </summary>
+        [HttpGet("ignored-words")]
+        [ProducesResponseType<IgnoredWordsDto>(StatusCodes.Status200OK)]
+        public IgnoredWordsDto IgnoredWords() => CreateIgnoredWordsDto();
+
+        [HttpPost("ignored-words")]
+        [Authorize(Policy = AuthorizationPolicies.RequireAdminAccess)]
+        [ProducesResponseType<IgnoredWordsDto>(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public ActionResult<IgnoredWordsDto> AddIgnoredWord(IgnoreWordRequestDto request)
+        {
+            if (string.IsNullOrWhiteSpace(request.Word))
+            {
+                return BadRequest("A word is required.");
+            }
+
+            _ignoredWordStore.Add(request.Word);
+            return CreateIgnoredWordsDto();
+        }
+
+        [HttpDelete("ignored-words")]
+        [Authorize(Policy = AuthorizationPolicies.RequireAdminAccess)]
+        [ProducesResponseType<IgnoredWordsDto>(StatusCodes.Status200OK)]
+        public IgnoredWordsDto RemoveIgnoredWord([FromQuery] string word)
+        {
+            _ignoredWordStore.Remove(word);
+            return CreateIgnoredWordsDto();
+        }
+
+        private IgnoredWordsDto CreateIgnoredWordsDto() => new()
+        {
+            Words = _ignoredWordStore.GetAll(),
+            CanManage = _backOfficeSecurityAccessor.BackOfficeSecurity?.CurrentUser?.IsAdmin() == true
+        };
 
         [HttpGet("scan")]
         [ProducesResponseType<ScanResultDto>(StatusCodes.Status200OK)]
@@ -159,7 +203,7 @@ namespace Wordsmith.Controllers
             {
                 string language = string.IsNullOrWhiteSpace(culture) ? "en" : culture;
                 IReadOnlyList<GrammarIssueDto> grammarIssues = await _grammarCheckClient.CheckAsync(text, language, cancellationToken);
-                issues.AddRange(grammarIssues);
+                issues.AddRange(IgnoredWordFilter.RemoveIgnoredSpelling(grammarIssues, _ignoredWordStore));
             }
             catch (OperationCanceledException)
             {

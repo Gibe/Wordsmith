@@ -8,7 +8,9 @@ import {
 } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin } from "@umbraco-cms/backoffice/element-api";
 import type {
+  GrammarIssue,
   GrammarStatus,
+  IgnoredWords,
   PageScanResult,
   ScanReportSummary,
   ScanResult,
@@ -20,6 +22,8 @@ import {
   listReports,
   scanSite,
 } from "../services/grammar-checker.client.js";
+import { addIgnoredWord, getIgnoredWords, removeIgnoredWord } from "../services/ignored-words.client.js";
+import { isIgnorableIssue, withoutIgnoredWord } from "../services/scan-result.utils.js";
 
 @customElement("wordsmith-dashboard")
 export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
@@ -50,10 +54,126 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
   @state()
   private _grammarStatusError?: string;
 
+  @state()
+  private _ignoredWords: IgnoredWords = { words: [], canManage: false };
+
+  @state()
+  private _ignoredWordInput = "";
+
+  @state()
+  private _ignoredWordsError?: string;
+
   override connectedCallback(): void {
     super.connectedCallback();
     void this.#loadHistory(true);
     void this.#loadGrammarStatus();
+    void this.#loadIgnoredWords();
+  }
+
+  async #loadIgnoredWords() {
+    try {
+      this._ignoredWords = await getIgnoredWords();
+    } catch (error) {
+      this._ignoredWordsError = error instanceof Error ? error.message : "The ignored words could not be loaded.";
+    }
+  }
+
+  async #changeIgnoredWords(change: () => Promise<IgnoredWords>, onSuccess?: () => void) {
+    this._ignoredWordsError = undefined;
+
+    try {
+      this._ignoredWords = await change();
+      onSuccess?.();
+    } catch (error) {
+      this._ignoredWordsError = error instanceof Error ? error.message : "The ignore list could not be updated.";
+    }
+  }
+
+  #onClickIgnoreWord = (word: string) =>
+    this.#changeIgnoredWords(
+      () => addIgnoredWord(word),
+      () => {
+        if (this._result) {
+          this._result = withoutIgnoredWord(this._result, word);
+        }
+      },
+    );
+
+  #onClickAddIgnoredWord = () => {
+    const word = this._ignoredWordInput.trim();
+    if (!word) {
+      return;
+    }
+
+    return this.#changeIgnoredWords(
+      () => addIgnoredWord(word),
+      () => {
+        this._ignoredWordInput = "";
+        if (this._result) {
+          this._result = withoutIgnoredWord(this._result, word);
+        }
+      },
+    );
+  };
+
+  #renderIgnoredWords() {
+    const { words, canManage } = this._ignoredWords;
+
+    return html`
+      <uui-box headline="Ignored Words">
+        <div slot="header">Words the spell checker never flags - brand names, people, products, jargon</div>
+        ${this._ignoredWordsError ? html`<p class="error-message">${this._ignoredWordsError}</p>` : nothing}
+        ${canManage
+          ? html`
+              <div class="ignored-word-form">
+                <uui-input
+                  label="Word to ignore"
+                  placeholder="Add a word..."
+                  .value=${this._ignoredWordInput}
+                  @input=${(event: Event) => (this._ignoredWordInput = (event.target as HTMLInputElement).value)}
+                  @keydown=${(event: KeyboardEvent) => event.key === "Enter" && this.#onClickAddIgnoredWord()}
+                ></uui-input>
+                <uui-button look="secondary" ?disabled=${!this._ignoredWordInput.trim()} @click=${this.#onClickAddIgnoredWord}>
+                  Add
+                </uui-button>
+              </div>
+            `
+          : html`<p class="status-message">Only administrators can change the ignore list.</p>`}
+        ${words.length === 0
+          ? html`<p class="status-message">No words are being ignored.</p>`
+          : html`
+              <ul class="ignored-word-list">
+                ${words.map(
+                  (word) => html`
+                    <li>
+                      <span>${word}</span>
+                      ${canManage
+                        ? html`<button
+                            type="button"
+                            class="ignored-word-remove"
+                            title=${`Stop ignoring "${word}"`}
+                            aria-label=${`Stop ignoring ${word}`}
+                            @click=${() => this.#changeIgnoredWords(() => removeIgnoredWord(word))}
+                          ><uui-icon name="icon-wrong"></uui-icon></button>`
+                        : nothing}
+                    </li>
+                  `,
+                )}
+              </ul>
+            `}
+      </uui-box>
+    `;
+  }
+
+  #renderIgnoreButton(issue: GrammarIssue) {
+    return this._ignoredWords.canManage && isIgnorableIssue(issue)
+      ? html`<uui-button
+          compact
+          look="outline"
+          label=${`Ignore the word ${issue.originalText} everywhere`}
+          @click=${() => this.#onClickIgnoreWord(issue.originalText)}
+        >Ignore word</uui-button>`
+      : nothing;
   }
 
   async #loadHistory(selectLatest: boolean) {
@@ -292,6 +412,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
                 <p class="issue-suggestion">
                   Suggestion: <span class="issue-suggested-text">${issue.suggestions[0] ?? "No suggestion provided"}</span>
                 </p>
+                ${this.#renderIgnoreButton(issue)}
               </article>
             `,
           )}
@@ -349,6 +470,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
             ${this.#renderSummary()}
           </uui-box>
 
+          ${this.#renderIgnoredWords()}
           ${this.#renderHistory()}
           ${this.#renderWarnings()}
           ${this._result?.pages.map((page: PageScanResult) => this.#renderPage(page))}
@@ -497,6 +619,59 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
         color: #53606c;
         font-size: 13px;
         margin-bottom: 16px;
+      }
+
+      .ignored-word-form {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .ignored-word-form uui-input {
+        flex: 1;
+      }
+
+      .ignored-word-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .ignored-word-list li {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border: 1px solid #d6dde5;
+        border-radius: 999px;
+        background: #f3f5f7;
+        padding: 4px 6px 4px 14px;
+      }
+
+      .ignored-word-remove {
+        display: inline-grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: #53606c;
+        cursor: pointer;
+        font-size: 11px;
+      }
+
+      .ignored-word-remove:hover,
+      .ignored-word-remove:focus-visible {
+        background: #d6dde5;
+        color: #a61b1b;
+      }
+
+      .issue-card uui-button {
+        margin-top: 8px;
       }
 
       .issue-card {

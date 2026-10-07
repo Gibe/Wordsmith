@@ -14,11 +14,13 @@ public sealed class HunspellSpellCheckService : ISpellCheckService
     private static readonly Regex WordRegex = new(@"\b[\p{L}'’-]+\b", RegexOptions.Compiled);
 
     private readonly SpellingOptions _options;
+    private readonly IIgnoredWordStore _ignoredWords;
     private readonly Lazy<IReadOnlyDictionary<string, WordList>> _wordLists;
 
-    public HunspellSpellCheckService(IOptions<SpellingOptions> options, IHostEnvironment? hostEnvironment = null)
+    public HunspellSpellCheckService(IOptions<SpellingOptions> options, IIgnoredWordStore ignoredWords, IHostEnvironment? hostEnvironment = null)
     {
         _options = options.Value;
+        _ignoredWords = ignoredWords;
 
         var dictionariesPath = ResolveDictionariesPath(hostEnvironment);
         _wordLists = new Lazy<IReadOnlyDictionary<string, WordList>>(() => LoadWordLists(dictionariesPath));
@@ -47,7 +49,7 @@ public sealed class HunspellSpellCheckService : ISpellCheckService
                 continue;
             }
 
-            if (wordList.Check(word))
+            if (wordList.Check(word) || _ignoredWords.IsIgnored(word))
             {
                 continue;
             }

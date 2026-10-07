@@ -8,8 +8,10 @@ import {
 } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin } from "@umbraco-cms/backoffice/element-api";
 import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from "@umbraco-cms/backoffice/document";
-import type { PageScanResult, ScanResult } from "../services/grammar-checker.types.js";
+import type { GrammarIssue, PageScanResult, ScanResult } from "../services/grammar-checker.types.js";
 import { scanNode } from "../services/grammar-checker.client.js";
+import { addIgnoredWord, getIgnoredWords } from "../services/ignored-words.client.js";
+import { isIgnorableIssue, withoutIgnoredWord } from "../services/scan-result.utils.js";
 
 // Bump this version whenever the ScanResult/GrammarIssue shape changes in a way that would make
 // an old cached entry render incorrectly (e.g. renamed/re-valued fields) - it invalidates any
@@ -39,8 +41,16 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
   @state()
   private _isLoading = false;
 
+  @state()
+  private _canManageIgnoredWords = false;
+
   override async connectedCallback(): Promise<void> {
     super.connectedCallback();
+    // Non-fatal: without this the "Ignore word" buttons just stay hidden.
+    getIgnoredWords()
+      .then((ignored) => (this._canManageIgnoredWords = ignored.canManage))
+      .catch(() => undefined);
+
     const workspace = await this.getContext(UMB_DOCUMENT_WORKSPACE_CONTEXT);
     this._contentKey = workspace?.getUnique()?.toString();
 
@@ -72,6 +82,31 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
       this._isLoading = false;
     }
   };
+
+  #onClickIgnoreWord = async (word: string) => {
+    this._error = undefined;
+
+    try {
+      await addIgnoredWord(word);
+      if (this._result && this._scannedAt) {
+        this._result = withoutIgnoredWord(this._result, word);
+        this.#saveStoredScan(this._result, this._scannedAt);
+      }
+    } catch (error) {
+      this._error = error instanceof Error ? error.message : "The word could not be ignored.";
+    }
+  };
+
+  #renderIgnoreButton(issue: GrammarIssue) {
+    return this._canManageIgnoredWords && isIgnorableIssue(issue)
+      ? html`<uui-button
+          compact
+          look="outline"
+          label=${`Ignore the word ${issue.originalText} everywhere`}
+          @click=${() => this.#onClickIgnoreWord(issue.originalText)}
+        >Ignore word</uui-button>`
+      : nothing;
+  }
 
   #storageKey(): string | undefined {
     return this._contentKey ? `${STORAGE_KEY_PREFIX}${this._contentKey}` : undefined;
@@ -138,6 +173,7 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
                   ? html`<p class="issue-snippet">Flagged: <span class="issue-flagged-text">${issue.originalText}</span></p>`
                   : nothing}
                 <p class="issue-suggestion">Suggestion: <span class="issue-suggested-text">${issue.suggestions[0] ?? "No suggestion provided"}</span></p>
+                ${this.#renderIgnoreButton(issue)}
               </div>
             `,
           )}
@@ -311,6 +347,10 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
     .issue-source--umbraco-ai {
       background: #e6f0ff;
       color: #224d8f;
+    }
+
+    .issue-card uui-button {
+      margin-top: 8px;
     }
 
     .issue-snippet {

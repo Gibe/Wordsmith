@@ -10,6 +10,8 @@ import { UmbLitElement } from "@umbraco-cms/backoffice/lit-element";
 import type { Editor } from "@umbraco-cms/backoffice/tiptap";
 import { applySelectedSuggestion, ensureGrammarStorage, getSelectedIssue } from "./grammar-checker.shared.js";
 import { runGrammarCheck } from "./grammar-checker.tiptap-runner.js";
+import { addIgnoredWord, getIgnoredWords } from "../services/ignored-words.client.js";
+import { isIgnorableIssue } from "../services/scan-result.utils.js";
 
 @customElement("grammar-checker-tiptap-statusbar")
 export class GrammarCheckerTiptapStatusbarElement extends UmbLitElement {
@@ -37,11 +39,22 @@ export class GrammarCheckerTiptapStatusbarElement extends UmbLitElement {
   @state()
   private _selectedSource?: string;
 
+  @state()
+  private _selectedIgnorableWord?: string;
+
+  @state()
+  private _canManageIgnoredWords = false;
+
   connectedCallback() {
     super.connectedCallback();
     this.editor?.on("transaction", this.#onEditorStateChanged);
     this.editor?.on("selectionUpdate", this.#onEditorStateChanged);
     this.#syncFromEditor();
+
+    // Non-fatal: without this the "Ignore word" button just stays hidden.
+    getIgnoredWords()
+      .then((ignored) => (this._canManageIgnoredWords = ignored.canManage))
+      .catch(() => undefined);
   }
 
   disconnectedCallback() {
@@ -67,6 +80,21 @@ export class GrammarCheckerTiptapStatusbarElement extends UmbLitElement {
     await runGrammarCheck(this.editor);
   };
 
+  #onIgnoreWord = async () => {
+    if (!this.editor || !this._selectedIgnorableWord) {
+      return;
+    }
+
+    try {
+      await addIgnoredWord(this._selectedIgnorableWord);
+    } catch (error) {
+      this._warning = error instanceof Error ? error.message : "The word could not be ignored.";
+      return;
+    }
+
+    await runGrammarCheck(this.editor);
+  };
+
   #syncFromEditor() {
     if (!this.editor) {
       this._status = "idle";
@@ -76,6 +104,7 @@ export class GrammarCheckerTiptapStatusbarElement extends UmbLitElement {
       this._selectedMessage = undefined;
       this._selectedSuggestion = undefined;
       this._selectedSource = undefined;
+      this._selectedIgnorableWord = undefined;
       return;
     }
 
@@ -89,6 +118,7 @@ export class GrammarCheckerTiptapStatusbarElement extends UmbLitElement {
     this._selectedMessage = selectedIssue?.message;
     this._selectedSuggestion = selectedIssue?.suggestions[0];
     this._selectedSource = selectedIssue?.source;
+    this._selectedIgnorableWord = selectedIssue && isIgnorableIssue(selectedIssue) ? selectedIssue.originalText : undefined;
   }
 
   render() {
@@ -122,6 +152,9 @@ export class GrammarCheckerTiptapStatusbarElement extends UmbLitElement {
               <span class="suggestion">Suggestion: ${this._selectedSuggestion}</span>
               <uui-button compact look="secondary" @click=${this.#onApplySuggestion}>Apply suggestion</uui-button>
             `
+          : nothing}
+        ${this._canManageIgnoredWords && this._selectedIgnorableWord
+          ? html`<uui-button compact look="outline" @click=${this.#onIgnoreWord}>Ignore word</uui-button>`
           : nothing}
         ${this._warning ? html`<span class="muted">${this._warning}</span>` : nothing}
       </div>

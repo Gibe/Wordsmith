@@ -24,6 +24,7 @@ public class ContentScanService : IContentScanService
     private readonly IContentService _contentService;
     private readonly ITextPropertyExtractor _textPropertyExtractor;
     private readonly ISpellCheckService _spellCheckService;
+    private readonly IIgnoredWordStore _ignoredWordStore;
     private readonly IGrammarCheckClient _grammarCheckClient;
     private readonly IGrammarScanRateLimiter _rateLimiter;
     private readonly IPublishedUrlProvider _publishedUrlProvider;
@@ -33,6 +34,7 @@ public class ContentScanService : IContentScanService
         IContentService contentService,
         ITextPropertyExtractor textPropertyExtractor,
         ISpellCheckService spellCheckService,
+        IIgnoredWordStore ignoredWordStore,
         IGrammarCheckClient grammarCheckClient,
         IGrammarScanRateLimiter rateLimiter,
         IPublishedUrlProvider publishedUrlProvider,
@@ -41,6 +43,7 @@ public class ContentScanService : IContentScanService
         _contentService = contentService;
         _textPropertyExtractor = textPropertyExtractor;
         _spellCheckService = spellCheckService;
+        _ignoredWordStore = ignoredWordStore;
         _grammarCheckClient = grammarCheckClient;
         _rateLimiter = rateLimiter;
         _publishedUrlProvider = publishedUrlProvider;
@@ -124,7 +127,7 @@ public class ContentScanService : IContentScanService
 
                         IReadOnlyList<GrammarIssueDto> grammarIssues =
                             await _grammarCheckClient.CheckAsync(textToCheck, "en", cancellationToken);
-                        pageIssues.AddRange(grammarIssues);
+                        pageIssues.AddRange(IgnoredWordFilter.RemoveIgnoredSpelling(grammarIssues, _ignoredWordStore));
                     }
                     catch (OperationCanceledException)
                     {

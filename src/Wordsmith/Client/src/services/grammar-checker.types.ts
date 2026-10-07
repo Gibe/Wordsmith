@@ -73,3 +73,12 @@ export interface GrammarStatus {
   provider: string;
   configured: boolean;
 }
+
+/**
+ * Shape of `GET wordsmith/api/v1/ignored-words` (and of the POST/DELETE responses): the site-wide
+ * spelling ignore list, plus whether the current user is an administrator and so may change it.
+ */
+export interface IgnoredWords {
+  words: Array<string>;
+  canManage: boolean;
+}

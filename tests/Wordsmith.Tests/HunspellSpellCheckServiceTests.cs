@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using Moq;
 using Wordsmith.Options;
 using Wordsmith.Services.Spelling;
 using Xunit;
@@ -7,10 +8,10 @@ namespace Wordsmith.Tests;
 
 public class HunspellSpellCheckServiceTests
 {
-    private static HunspellSpellCheckService CreateService()
+    private static HunspellSpellCheckService CreateService(IIgnoredWordStore? ignoredWords = null)
     {
         var options = Microsoft.Extensions.Options.Options.Create(new SpellingOptions());
-        return new HunspellSpellCheckService(options, hostEnvironment: null);
+        return new HunspellSpellCheckService(options, ignoredWords ?? new Mock<IIgnoredWordStore>().Object, hostEnvironment: null);
     }
 
     // These tests depend on the real en_GB/en_US .dic/.aff files bundled under
@@ -18,6 +19,19 @@ public class HunspellSpellCheckServiceTests
     // run time (i.e. copied to the test project's output directory). If dictionaries
     // aren't found, the service degrades to returning no issues rather than throwing, so
     // these assertions would fail loudly rather than silently passing for the wrong reason.
+
+    [Fact]
+    public void Check_IgnoredWord_IsNotFlagged()
+    {
+        var ignored = new Mock<IIgnoredWordStore>();
+        ignored.Setup(s => s.IsIgnored("sentnce")).Returns(true);
+        var service = CreateService(ignored.Object);
+
+        var issues = service.Check("This sentnce has a mistkae.", "en-GB").ToList();
+
+        Assert.DoesNotContain(issues, i => i.Word == "sentnce");
+        Assert.Contains(issues, i => i.Word == "mistkae");
+    }
 
     [Fact]
     public void Check_KnownMisspelling_IsFlagged()
