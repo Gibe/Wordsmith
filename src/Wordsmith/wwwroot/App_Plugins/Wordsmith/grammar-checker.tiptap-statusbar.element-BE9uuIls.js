@@ -1,7 +1,7 @@
 import { html as o, nothing as l, css as C, property as k, state as i, customElement as I } from "@umbraco-cms/backoffice/external/lit";
 import { UmbLitElement as W } from "@umbraco-cms/backoffice/lit-element";
-import { b as $, e as x, g as M } from "./grammar-checker.shared-BedvgzZb.js";
-import { r as b } from "./grammar-checker.tiptap-runner-BKDZ6dkP.js";
+import { b as $, e as x, g as M } from "./grammar-checker.shared-BMGRWhjC.js";
+import { r as b } from "./grammar-checker.tiptap-runner-CZCW8GaQ.js";
 import { g as E, a as T, i as G } from "./scan-result.utils-DZbSlHuU.js";
 var O = Object.defineProperty, P = Object.getOwnPropertyDescriptor, w = (e) => {
   throw TypeError(e);
@@ -46,7 +46,7 @@ let s = class extends W {
     return o`
       <div class="statusbar-layout">
         <span class="count">${e}</span>
-        ${this._selectedSource ? o`<span class="source source--${this._selectedSource.toLowerCase()}">${this._selectedSource}</span>` : l}
+        ${this._selectedSource ? o`<span class="source source--${this._selectedSource.toLowerCase().replace(".", "-")}">${this._selectedSource}</span>` : l}
         ${t ? o`<span>${t}</span>` : l}
         ${this._selectedSuggestion ? o`
               <span class="suggestion">Suggestion: ${this._selectedSuggestion}</span>
@@ -108,12 +108,12 @@ s.styles = C`
       font-weight: 600;
     }
 
-    .source--spelling {
+    .source--hunspell {
       background: color-mix(in srgb, #d44f4f 16%, transparent);
       color: #8a2626;
     }
 
-    .source--grammar {
+    .source--umbraco-ai {
       background: color-mix(in srgb, #4a7fe7 16%, transparent);
       color: #224d8f;
     }
@@ -156,4 +156,4 @@ export {
   s as GrammarCheckerTiptapStatusbarElement,
   F as default
 };
-//# sourceMappingURL=grammar-checker.tiptap-statusbar.element-CE4XbRj5.js.map
+//# sourceMappingURL=grammar-checker.tiptap-statusbar.element-BE9uuIls.js.map

@@ -3937,12 +3937,10 @@ function Pr(n, e) {
   r.status = "success", r.error = void 0, r.warnings = e.warnings, r.issues = t, r.checkedTextLength = e.checkedTextLength;
   const i = t.map(
     (s) => R.inline(s.from, s.to, {
-      // Two class hooks: `--<issueType>` (grammar/spelling/style/other, kept for
-      // backwards-compatible styling) and `--source-<source>` (Spelling vs
-      // Grammar, the new distinction added for the LLM+Hunspell split) so the
-      // stylesheet can give spelling vs grammar issues visually distinct
-      // underlines (red squiggly vs blue/orange), similar to Word/Google Docs.
-      class: `umb-grammar-issue umb-grammar-issue--${s.issueType} umb-grammar-issue--source-${s.source.toLowerCase()}`,
+      // `--<issueType>` (spelling/grammar/style/other) drives the underline style, so spelling
+      // and grammar look different, similar to Word/Google Docs. `--source-<source>` ("hunspell"
+      // or "umbraco-ai") is there for anyone who wants to style by engine instead.
+      class: `umb-grammar-issue umb-grammar-issue--${s.issueType} umb-grammar-issue--source-${s.source.toLowerCase().replace(".", "-")}`,
       title: s.message,
       "data-grammar-issue-id": s.id
     })
@@ -4027,4 +4025,4 @@ export {
   Ir as i,
   Ar as s
 };
-//# sourceMappingURL=grammar-checker.shared-BedvgzZb.js.map
+//# sourceMappingURL=grammar-checker.shared-BMGRWhjC.js.map

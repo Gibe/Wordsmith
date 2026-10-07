@@ -12,8 +12,8 @@ your editors hit publish.
 - **Grammar and style checking is an optional upgrade, powered by [Umbraco.AI](https://github.com/umbraco/Umbraco.AI)**:
   configure a Connection (your AI provider's API key) and a Profile once in Umbraco.AI's own
   backoffice settings - shared with any other Umbraco.AI-powered package on the site.
-- **Check as you type**, right in the rich text editor, with inline underlines and suggested
-  fixes.
+- **Check from the toolbar**, right in the rich text editor, with inline underlines (dotted red
+  for spelling, blue for grammar) and suggested fixes.
 - **Scan a single page** from its own "Grammar" tab, or **scan the whole site** from the Wordsmith
   section, with saved report history and Excel export.
 - **Ignore words** (brand names, people, jargon) site-wide, so the spell checker stops flagging them.

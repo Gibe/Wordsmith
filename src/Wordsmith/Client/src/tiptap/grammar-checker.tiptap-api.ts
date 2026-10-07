@@ -13,14 +13,14 @@ export default class GrammarCheckerTiptapExtensionApi extends UmbTiptapExtension
         cursor: help;
       }
 
-      /* Spelling issues (Hunspell, in-process): classic red squiggly underline. */
-      .umb-grammar-issue--source-spelling {
+      /* Spelling issues (Hunspell, in-process): dotted red underline. */
+      .umb-grammar-issue--spelling {
         border-bottom: 2px dotted #d44f4f;
         background: color-mix(in srgb, #d44f4f 14%, transparent);
       }
 
-      /* Grammar/style issues (BYO-key LLM): blue underline, distinct from spelling. */
-      .umb-grammar-issue--source-grammar {
+      /* Grammar issues (Umbraco.AI): solid blue underline, distinct from spelling. */
+      .umb-grammar-issue--grammar {
         border-bottom: 2px solid #4a7fe7;
         background: color-mix(in srgb, #4a7fe7 16%, transparent);
       }

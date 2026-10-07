@@ -145,7 +145,7 @@ export class GrammarCheckerTiptapStatusbarElement extends UmbLitElement {
     return html`
       <div class="statusbar-layout">
         <span class="count">${summary}</span>
-        ${this._selectedSource ? html`<span class="source source--${this._selectedSource.toLowerCase()}">${this._selectedSource}</span>` : nothing}
+        ${this._selectedSource ? html`<span class="source source--${this._selectedSource.toLowerCase().replace(".", "-")}">${this._selectedSource}</span>` : nothing}
         ${detail ? html`<span>${detail}</span>` : nothing}
         ${this._selectedSuggestion
           ? html`
@@ -199,12 +199,12 @@ export class GrammarCheckerTiptapStatusbarElement extends UmbLitElement {
       font-weight: 600;
     }
 
-    .source--spelling {
+    .source--hunspell {
       background: color-mix(in srgb, #d44f4f 16%, transparent);
       color: #8a2626;
     }
 
-    .source--grammar {
+    .source--umbraco-ai {
       background: color-mix(in srgb, #4a7fe7 16%, transparent);
       color: #224d8f;
     }

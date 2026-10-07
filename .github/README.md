@@ -18,7 +18,8 @@ your editors hit publish.
   credentials are configured once in Umbraco.AI's own backoffice settings (shared with any other
   Umbraco.AI-powered package on the site), not stored by Wordsmith itself.
 - **In-editor checking**: spelling and grammar issues are underlined directly in the Tiptap rich
-  text editor as you type, with a status bar and one-click "apply suggestion."
+  text editor when you click the check button in the toolbar, with a status bar and one-click
+  "apply suggestion."
 - **Per-document scanning**: a "Grammar" tab on every document lets an editor scan just the page
   they're working on.
 - **Site-wide scanning**: the **Wordsmith** section scans every text-bearing property

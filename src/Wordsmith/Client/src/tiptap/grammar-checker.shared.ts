@@ -127,12 +127,10 @@ export function applyGrammarResult(editor: Editor, result: EditorGrammarCheckRes
 
   const decorations = mappedIssues.map((issue) =>
     Decoration.inline(issue.from, issue.to, {
-      // Two class hooks: `--<issueType>` (grammar/spelling/style/other, kept for
-      // backwards-compatible styling) and `--source-<source>` (Spelling vs
-      // Grammar, the new distinction added for the LLM+Hunspell split) so the
-      // stylesheet can give spelling vs grammar issues visually distinct
-      // underlines (red squiggly vs blue/orange), similar to Word/Google Docs.
-      class: `umb-grammar-issue umb-grammar-issue--${issue.issueType} umb-grammar-issue--source-${issue.source.toLowerCase()}`,
+      // `--<issueType>` (spelling/grammar/style/other) drives the underline style, so spelling
+      // and grammar look different, similar to Word/Google Docs. `--source-<source>` ("hunspell"
+      // or "umbraco-ai") is there for anyone who wants to style by engine instead.
+      class: `umb-grammar-issue umb-grammar-issue--${issue.issueType} umb-grammar-issue--source-${issue.source.toLowerCase().replace(".", "-")}`,
       title: issue.message,
       "data-grammar-issue-id": issue.id,
     }),

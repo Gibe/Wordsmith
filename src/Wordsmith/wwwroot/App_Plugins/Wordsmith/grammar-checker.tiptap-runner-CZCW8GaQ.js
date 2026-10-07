@@ -1,5 +1,5 @@
 import { b as s } from "./backoffice-auth-DOfW15Vs.js";
-import { d as c, f as o, s as n, h as i, i as m } from "./grammar-checker.shared-BedvgzZb.js";
+import { d as c, f as o, s as n, h as i, i as m } from "./grammar-checker.shared-BMGRWhjC.js";
 const h = "/umbraco/wordsmith/api/v1/editor-check";
 async function f(r) {
   const a = await s(h, {
@@ -41,4 +41,4 @@ async function d(r, a = "richTextEditor") {
 export {
   d as r
 };
-//# sourceMappingURL=grammar-checker.tiptap-runner-BKDZ6dkP.js.map
+//# sourceMappingURL=grammar-checker.tiptap-runner-CZCW8GaQ.js.map
