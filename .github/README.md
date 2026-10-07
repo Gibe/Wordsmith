@@ -21,9 +21,12 @@ your editors hit publish.
   text editor as you type, with a status bar and one-click "apply suggestion."
 - **Per-document scanning**: a "Grammar" tab on every document lets an editor scan just the page
   they're working on.
-- **Site-wide scanning**: a dashboard under the Content section scans every text-bearing property
+- **Site-wide scanning**: the **Wordsmith** section scans every text-bearing property
   across the whole content tree - including text nested inside Block List/Block Grid content -
   with saved report history and an Excel (.xlsx) export for offline review.
+- **Ignore list**: brand names, people's names and jargon can be added to a site-wide list so the
+  spell checker stops flagging them - from an "Ignore word" button on any spelling issue, or by
+  managing the list in the Wordsmith section. Only administrators can change the list.
 
 ## Installation
 
@@ -88,6 +91,13 @@ Optional, only needed to change the defaults:
   }
 }
 ```
+
+### Access
+
+The **Wordsmith** section is granted to the Administrators group automatically. For anyone else,
+open **Users → User Groups**, edit the group, and add both the **Wordsmith** section and the
+**Content** section - Wordsmith's backoffice API requires Content access, so a group with only the
+Wordsmith section will see permission errors.
 
 ## Contributing
 

@@ -14,8 +14,10 @@ your editors hit publish.
   backoffice settings - shared with any other Umbraco.AI-powered package on the site.
 - **Check as you type**, right in the rich text editor, with inline underlines and suggested
   fixes.
-- **Scan a single page** from its own "Grammar" tab, or **scan the whole site** from a dashboard in
-  the Content section, with saved report history and Excel export.
+- **Scan a single page** from its own "Grammar" tab, or **scan the whole site** from the Wordsmith
+  section, with saved report history and Excel export.
+- **Ignore words** (brand names, people, jargon) site-wide, so the spell checker stops flagging them.
+  Administrators manage the list in the Wordsmith section.
 
 ## Installation
 
@@ -42,6 +44,12 @@ no credit card needed.
 
 See the [GitHub README](https://github.com/djevy/wordsmith#configuration) for the full
 configuration options (e.g. using a different Profile alias).
+
+## Access
+
+The **Wordsmith** section is granted to the Administrators group automatically. To give another
+group access, add both the **Wordsmith** and **Content** sections to it under
+**Users → User Groups** - Wordsmith's backoffice API requires Content access.
 
 ## Third-party licenses
 
