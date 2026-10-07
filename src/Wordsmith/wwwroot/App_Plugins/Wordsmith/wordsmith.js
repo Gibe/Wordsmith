@@ -4,7 +4,7 @@ const a = [
     name: "Wordsmith Entrypoint",
     alias: "Wordsmith.Entrypoint",
     type: "backofficeEntryPoint",
-    js: () => import("./entrypoint-C7jUByTh.js")
+    js: () => import("./entrypoint-Bmpjs6tk.js")
   }
 ], i = [
   {

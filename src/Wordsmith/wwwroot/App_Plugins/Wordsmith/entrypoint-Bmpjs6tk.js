@@ -5,7 +5,7 @@ const o = [
     type: "tiptapExtension",
     alias: "Wordsmith.Tiptap.Grammar",
     name: "Wordsmith Tiptap Extension",
-    api: () => import("./grammar-checker.tiptap-api-jdmYT-Bx.js"),
+    api: () => import("./grammar-checker.tiptap-api-C3xxzyN5.js"),
     meta: {
       icon: "icon-search",
       label: "Grammar Checker",
@@ -17,8 +17,8 @@ const o = [
     kind: "button",
     alias: "Wordsmith.Tiptap.Toolbar.Check",
     name: "Wordsmith Tiptap Toolbar Extension",
-    api: () => import("./grammar-checker.tiptap-toolbar-api-DFWd0_Ao.js"),
-    element: () => import("./grammar-checker.tiptap-toolbar-button.element-CgHbfPQp.js"),
+    api: () => import("./grammar-checker.tiptap-toolbar-api-CD7UZh4y.js"),
+    element: () => import("./grammar-checker.tiptap-toolbar-button.element-CSaouuWp.js"),
     forExtensions: ["Wordsmith.Tiptap.Grammar"],
     meta: {
       alias: "grammarCheck",
@@ -30,7 +30,7 @@ const o = [
     type: "tiptapStatusbarExtension",
     alias: "Wordsmith.Tiptap.Statusbar",
     name: "Wordsmith Tiptap Statusbar Extension",
-    element: () => import("./grammar-checker.tiptap-statusbar.element-BE9uuIls.js"),
+    element: () => import("./grammar-checker.tiptap-statusbar.element-ChcgqydZ.js"),
     forExtensions: ["Wordsmith.Tiptap.Grammar"],
     meta: {
       alias: "grammarStatus",
@@ -54,4 +54,4 @@ export {
   c as onInit,
   l as onUnload
 };
-//# sourceMappingURL=entrypoint-C7jUByTh.js.map
+//# sourceMappingURL=entrypoint-Bmpjs6tk.js.map

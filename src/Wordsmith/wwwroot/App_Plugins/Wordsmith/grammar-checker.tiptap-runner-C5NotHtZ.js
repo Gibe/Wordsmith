@@ -1,5 +1,5 @@
 import { b as s } from "./backoffice-auth-DOfW15Vs.js";
-import { d as c, f as o, s as n, h as i, i as m } from "./grammar-checker.shared-BMGRWhjC.js";
+import { i as c, j as o, s as n, k as i, l as m } from "./grammar-checker.shared-BHeYnxQ5.js";
 const h = "/umbraco/wordsmith/api/v1/editor-check";
 async function f(r) {
   const a = await s(h, {
@@ -15,7 +15,7 @@ async function f(r) {
   }
   return await a.json();
 }
-async function d(r, a = "richTextEditor") {
+async function k(r, a = "richTextEditor") {
   if (!r)
     return;
   const t = c(r);
@@ -39,6 +39,6 @@ async function d(r, a = "richTextEditor") {
   }
 }
 export {
-  d as r
+  k as r
 };
-//# sourceMappingURL=grammar-checker.tiptap-runner-CZCW8GaQ.js.map
+//# sourceMappingURL=grammar-checker.tiptap-runner-C5NotHtZ.js.map

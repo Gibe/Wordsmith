@@ -27,8 +27,14 @@ interface TextSegment {
 }
 
 interface GrammarPluginMeta {
-  type: "set" | "clear" | "refresh";
+  type: "set" | "clear" | "refresh" | "remove";
   decorations?: Array<Decoration>;
+  /** For `remove`: the issue ids whose underlines should go. */
+  ids?: Array<string>;
+}
+
+interface IssueDecorationSpec {
+  issueId: string;
 }
 
 const storageAlias = "wordsmithGrammarChecker";
@@ -50,11 +56,18 @@ export function createGrammarPlugin() {
           return DecorationSet.empty;
         }
 
-        if (transaction.docChanged) {
-          return decorationSet.map(transaction.mapping, transaction.doc);
+        const current = transaction.docChanged
+          ? decorationSet.map(transaction.mapping, transaction.doc)
+          : decorationSet;
+
+        if (meta?.type === "remove" && meta.ids?.length) {
+          const ids = new Set(meta.ids);
+          return current.remove(
+            current.find(undefined, undefined, (spec: IssueDecorationSpec) => ids.has(spec.issueId)),
+          );
         }
 
-        return decorationSet;
+        return current;
       },
     },
     props: {
@@ -131,12 +144,62 @@ export function applyGrammarResult(editor: Editor, result: EditorGrammarCheckRes
       // and grammar look different, similar to Word/Google Docs. `--source-<source>` ("hunspell"
       // or "umbraco-ai") is there for anyone who wants to style by engine instead.
       class: `umb-grammar-issue umb-grammar-issue--${issue.issueType} umb-grammar-issue--source-${issue.source.toLowerCase().replace(".", "-")}`,
-      title: issue.message,
       "data-grammar-issue-id": issue.id,
-    }),
+    }, { issueId: issue.id } satisfies IssueDecorationSpec),
   );
 
   dispatchPluginMeta(editor, { type: "set", decorations });
+}
+
+export function getIssueById(editor: Editor, id: string): MappedGrammarIssue | undefined {
+  return ensureGrammarStorage(editor).issues.find((issue) => issue.id === id);
+}
+
+/**
+ * Where an issue's underline is *now*. The positions stored on the issue are from when the check
+ * ran and go stale as the author edits; the decoration is kept in step with the document.
+ */
+export function getIssueRange(editor: Editor, id: string): { from: number; to: number } | undefined {
+  const decoration = grammarPluginKey
+    .getState(editor.state)
+    ?.find(undefined, undefined, (spec: IssueDecorationSpec) => spec.issueId === id)[0];
+
+  return decoration ? { from: decoration.from, to: decoration.to } : undefined;
+}
+
+/**
+ * Replaces an underlined issue with one of its suggestions and drops its underline, without
+ * re-running the check (which would be another call to the AI provider for one fixed word).
+ */
+export function applyIssueSuggestion(editor: Editor, id: string, suggestion: string): boolean {
+  const range = getIssueRange(editor, id);
+  if (!range) {
+    return false;
+  }
+
+  removeIssuesFromStorage(editor, [id]);
+  editor.view.dispatch(
+    editor.state.tr
+      .insertText(suggestion, range.from, range.to)
+      .setMeta(grammarPluginKey, { type: "remove", ids: [id] } satisfies GrammarPluginMeta),
+  );
+  return true;
+}
+
+/** Drops the underlines (and stored issues) matching `predicate`, leaving the text untouched. */
+export function dismissIssues(editor: Editor, predicate: (issue: MappedGrammarIssue) => boolean) {
+  const ids = ensureGrammarStorage(editor).issues.filter(predicate).map((issue) => issue.id);
+  if (ids.length === 0) {
+    return;
+  }
+
+  removeIssuesFromStorage(editor, ids);
+  dispatchPluginMeta(editor, { type: "remove", ids });
+}
+
+function removeIssuesFromStorage(editor: Editor, ids: Array<string>) {
+  const storage = ensureGrammarStorage(editor);
+  storage.issues = storage.issues.filter((issue) => !ids.includes(issue.id));
 }
 
 export function getSelectedIssue(editor?: Editor): MappedGrammarIssue | undefined {

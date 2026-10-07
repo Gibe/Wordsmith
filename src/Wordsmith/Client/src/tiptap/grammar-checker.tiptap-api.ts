@@ -5,6 +5,7 @@ import {
   createEmptyStorage,
   createGrammarPlugin,
 } from "./grammar-checker.shared.js";
+import { GrammarIssuePopover } from "./grammar-checker.tiptap-popover.js";
 
 export default class GrammarCheckerTiptapExtensionApi extends UmbTiptapExtensionApiBase {
   override getStyles() {
@@ -43,6 +44,11 @@ export default class GrammarCheckerTiptapExtensionApi extends UmbTiptapExtension
         },
         addProseMirrorPlugins() {
           return [createGrammarPlugin()];
+        },
+        onCreate() {
+          // Hover an underlined word for the message, suggested fixes and "Ignore word". It removes
+          // itself when the editor is destroyed.
+          new GrammarIssuePopover(this.editor);
         },
       }),
     ];
