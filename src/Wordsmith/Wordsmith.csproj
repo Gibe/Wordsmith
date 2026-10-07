@@ -9,9 +9,9 @@
   <PropertyGroup>
     <Product>Umbraco.Community.Wordsmith</Product>
     <PackageId>Umbraco.Community.Wordsmith</PackageId>
-    <Title>Wordsmith </Title>
-    <Description>...</Description>
-    <PackageTags>umbraco</PackageTags>
+    <Title>Wordsmith</Title>
+    <Description>Spelling and grammar checking for the Umbraco backoffice. Underlines issues in the rich text editor with hover-to-fix suggestions, scans a page or the whole site with saved reports and Excel export, and keeps a site-wide ignore list. Spelling works out of the box; grammar and style checking is powered by Umbraco.AI.</Description>
+    <PackageTags>umbraco-marketplace umbraco umbraco-ai spelling grammar spellcheck content-quality editor tiptap productivity</PackageTags>
     <Authors>Darren Evans</Authors>
     <Copyright>$([System.DateTime]::UtcNow.ToString(`yyyy`)) © Darren Evans</Copyright>
     <PackageProjectUrl>https://github.com/Gibe/Wordsmith</PackageProjectUrl>
