@@ -13,8 +13,6 @@ public class EditorGrammarCheckRequestDto
     /// </summary>
     public string? Culture { get; init; }
 
-    public string? Segment { get; init; }
-
     public string? Html { get; init; }
 
     public string? Text { get; init; }

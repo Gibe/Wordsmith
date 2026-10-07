@@ -53,7 +53,6 @@ export interface EditorGrammarCheckRequest {
   contentId?: number;
   propertyAlias?: string;
   culture?: string;
-  segment?: string;
   html?: string;
   text?: string;
 }
