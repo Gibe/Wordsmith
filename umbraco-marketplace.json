@@ -10,5 +10,11 @@
     "IssueTrackerUrl": "https://github.com/Gibe/Wordsmith/issues",
     "PackageType": "Package",
     "Tags": [ "spelling", "grammar", "content quality", "editor", "productivity" ],
-    "Title": "Wordsmith "
+    "Screenshots": [
+      { "ImageUrl": "https://raw.githubusercontent.com/Gibe/Wordsmith/main/docs/screenshots/popover.png", "Caption": "Hover an underlined word for the issue, suggested fixes and Ignore word" },
+      { "ImageUrl": "https://raw.githubusercontent.com/Gibe/Wordsmith/main/docs/screenshots/report.png", "Caption": "Site-wide scan report with saved history and Excel export" },
+      { "ImageUrl": "https://raw.githubusercontent.com/Gibe/Wordsmith/main/docs/screenshots/ignored-words.png", "Caption": "Manage the site-wide list of words the spell checker ignores" },
+      { "ImageUrl": "https://raw.githubusercontent.com/Gibe/Wordsmith/main/docs/screenshots/style-guide.png", "Caption": "Suggestions that follow your brand voice, via an Umbraco.AI Context" }
+    ],
+    "Title": "Wordsmith"
   }
