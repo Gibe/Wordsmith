@@ -174,7 +174,7 @@ export function applySelectedSuggestion(editor?: Editor): boolean {
   return true;
 }
 
-function mapIssuesToEditor(issues: Array<GrammarIssue>, editor: Editor): Array<MappedGrammarIssue> {
+export function mapIssuesToEditor(issues: Array<GrammarIssue>, editor: Editor): Array<MappedGrammarIssue> {
   const { segments } = buildTextSegments(editor);
 
   return issues.flatMap((issue, index) => {
