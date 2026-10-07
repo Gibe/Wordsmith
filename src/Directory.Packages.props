@@ -16,6 +16,8 @@
     <PackageVersion Include="ClosedXML" Version="0.104.1" />
     <PackageVersion Include="Umbraco.AI" Version="17.4.0" />
     <PackageVersion Include="Umbraco.AI.Google" Version="17.0.3" />
+    <PackageVersion Include="Umbraco.AI.OpenAI" Version="17.3.0" />
+    <PackageVersion Include="Umbraco.AI.Anthropic" Version="17.1.2" />
   </ItemGroup>
 
 </Project>
