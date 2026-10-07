@@ -2,7 +2,7 @@
 
 [![Downloads](https://img.shields.io/nuget/dt/Umbraco.Community.Wordsmith?color=cc9900)](https://www.nuget.org/packages/Umbraco.Community.Wordsmith/)
 [![NuGet](https://img.shields.io/nuget/vpre/Umbraco.Community.Wordsmith?color=0273B3)](https://www.nuget.org/packages/Umbraco.Community.Wordsmith)
-[![GitHub license](https://img.shields.io/github/license/djevy/wordsmith?color=8AB803)](../LICENSE)
+[![GitHub license](https://img.shields.io/github/license/Gibe/Wordsmith?color=8AB803)](../LICENSE)
 
 Spelling and grammar checking for Umbraco's backoffice - catch typos and awkward phrasing before
 your editors hit publish.

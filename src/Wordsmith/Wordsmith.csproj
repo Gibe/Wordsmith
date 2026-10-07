@@ -14,8 +14,8 @@
     <PackageTags>umbraco</PackageTags>
     <Authors>Darren Evans</Authors>
     <Copyright>$([System.DateTime]::UtcNow.ToString(`yyyy`)) © Darren Evans</Copyright>
-    <PackageProjectUrl>https://github.com/djevy/wordsmith</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/djevy/wordsmith</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/Gibe/Wordsmith</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Gibe/Wordsmith</RepositoryUrl>
     <PackageReadmeFile>README_nuget.md</PackageReadmeFile>
     <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

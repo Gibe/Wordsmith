@@ -2,7 +2,7 @@
 
 [![Downloads](https://img.shields.io/nuget/dt/Umbraco.Community.Wordsmith?color=cc9900)](https://www.nuget.org/packages/Umbraco.Community.Wordsmith/)
 [![NuGet](https://img.shields.io/nuget/vpre/Umbraco.Community.Wordsmith?color=0273B3)](https://www.nuget.org/packages/Umbraco.Community.Wordsmith)
-[![GitHub license](https://img.shields.io/github/license/djevy/wordsmith?color=8AB803)](https://github.com/djevy/wordsmith/blob/main/LICENSE)
+[![GitHub license](https://img.shields.io/github/license/Gibe/Wordsmith?color=8AB803)](https://github.com/Gibe/Wordsmith/blob/main/LICENSE)
 
 Spelling and grammar checking for Umbraco's backoffice - catch typos and awkward phrasing before
 your editors hit publish.
@@ -45,7 +45,7 @@ no credit card needed.
 To have suggestions follow your house style, attach an Umbraco.AI **Context** (your style guide) to
 that Profile - see the GitHub README for the steps.
 
-See the [GitHub README](https://github.com/djevy/wordsmith#configuration) for the full
+See the [GitHub README](https://github.com/Gibe/Wordsmith#configuration) for the full
 configuration options (e.g. using a different Profile alias).
 
 ## Access
