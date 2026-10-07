@@ -106,6 +106,39 @@ public sealed class ScanReportStore : IScanReportStore
             return null;
         }
 
-        return JsonSerializer.Deserialize<ScanResultDto>(dto.PayloadJson, SerializerOptions);
+        ScanResultDto? result = JsonSerializer.Deserialize<ScanResultDto>(dto.PayloadJson, SerializerOptions);
+        if (result is not null)
+        {
+            NormaliseLegacySources(result);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Reports saved before the move to Umbraco.AI recorded the provider's own name ("Gemini",
+    /// "OpenAi", ...) as an issue's source. Everything that isn't Hunspell is now reported as
+    /// "Umbraco.AI", so relabel old reports on read to match what new scans (and the editor) show.
+    /// </summary>
+    internal static void NormaliseLegacySources(ScanResultDto result)
+    {
+        foreach (PageScanResultDto page in result.Pages)
+        {
+            page.Issues = page.Issues
+                .Select(issue => issue.Source is "Hunspell" or "Umbraco.AI"
+                    ? issue
+                    : new GrammarIssueDto
+                    {
+                        PropertyAlias = issue.PropertyAlias,
+                        IssueType = issue.IssueType,
+                        Source = "Umbraco.AI",
+                        Message = issue.Message,
+                        OriginalText = issue.OriginalText,
+                        Suggestions = issue.Suggestions,
+                        Offset = issue.Offset,
+                        Length = issue.Length
+                    })
+                .ToList();
+        }
     }
 }

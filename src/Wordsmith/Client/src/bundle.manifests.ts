@@ -1,4 +1,5 @@
 import { manifests as entrypoints } from "./entrypoints/manifest.js";
+import { manifests as sections } from "./sections/manifest.js";
 import { manifests as dashboards } from "./dashboards/manifest.js";
 import { manifests as workspace } from "./workspace/manifest.js";
 
@@ -6,6 +7,7 @@ import { manifests as workspace } from "./workspace/manifest.js";
 // We load this bundle from umbraco-package.json
 export const manifests: Array<UmbExtensionManifest> = [
   ...entrypoints,
+  ...sections,
   ...dashboards,
   ...workspace,
 ];

@@ -4,14 +4,25 @@ const a = [
     name: "Wordsmith Entrypoint",
     alias: "Wordsmith.Entrypoint",
     type: "backofficeEntryPoint",
-    js: () => import("./entrypoint-B_GEHnpc.js")
+    js: () => import("./entrypoint-B57sxJgw.js")
   }
-], o = [
+], i = [
+  {
+    type: "section",
+    name: "Wordsmith Section",
+    alias: "Wordsmith.Section",
+    weight: 400,
+    meta: {
+      label: "Wordsmith",
+      pathname: "wordsmith"
+    }
+  }
+], e = [
   {
     name: "Wordsmith Dashboard",
     alias: "Wordsmith.Dashboard",
     type: "dashboard",
-    element: () => import("./dashboard.element-Ck0QRjfa.js"),
+    element: () => import("./dashboard.element-DjLI-cFd.js"),
     weight: -10,
     meta: {
       label: "Content Quality",
@@ -20,16 +31,16 @@ const a = [
     conditions: [
       {
         alias: "Umb.Condition.SectionAlias",
-        match: "Umb.Section.Content"
+        match: "Wordsmith.Section"
       }
     ]
   }
-], e = [
+], o = [
   {
     type: "workspaceView",
     name: "Wordsmith Workspace View",
     alias: "Wordsmith.WorkspaceView.NodeScan",
-    element: () => import("./grammar-checker-workspace-view.element-CX7Cs4LB.js"),
+    element: () => import("./grammar-checker-workspace-view.element-Dh3LaQi0.js"),
     weight: 50,
     meta: {
       label: "Grammar",
@@ -43,12 +54,13 @@ const a = [
       }
     ]
   }
-], n = [
+], m = [
   ...a,
-  ...o,
-  ...e
+  ...i,
+  ...e,
+  ...o
 ];
 export {
-  n as manifests
+  m as manifests
 };
 //# sourceMappingURL=wordsmith.js.map

@@ -1,37 +1,46 @@
-import { LitElement as $, nothing as o, html as a, css as k, state as p, customElement as S } from "@umbraco-cms/backoffice/external/lit";
-import { UmbElementMixin as C } from "@umbraco-cms/backoffice/element-api";
-import { UMB_DOCUMENT_WORKSPACE_CONTEXT as E } from "@umbraco-cms/backoffice/document";
-import { b as A } from "./grammar-checker.client-Ds08366q.js";
-var O = Object.defineProperty, T = Object.getOwnPropertyDescriptor, _ = (e) => {
+import { LitElement as C, nothing as c, html as a, css as I, state as d, customElement as E } from "@umbraco-cms/backoffice/external/lit";
+import { UmbElementMixin as A } from "@umbraco-cms/backoffice/element-api";
+import { UMB_DOCUMENT_WORKSPACE_CONTEXT as T } from "@umbraco-cms/backoffice/document";
+import { b as W } from "./grammar-checker.client-Ds08366q.js";
+import { g as O, a as L, w as M, i as K } from "./scan-result.utils-DZbSlHuU.js";
+var P = Object.defineProperty, N = Object.getOwnPropertyDescriptor, x = (e) => {
   throw TypeError(e);
-}, l = (e, s, t, d) => {
-  for (var n = d > 1 ? void 0 : d ? T(s, t) : s, u = e.length - 1, g; u >= 0; u--)
-    (g = e[u]) && (n = (d ? g(s, t, n) : g(n)) || n);
-  return d && n && O(s, t, n), n;
-}, y = (e, s, t) => s.has(e) || _("Cannot " + t), L = (e, s, t) => (y(e, s, "read from private field"), t ? t.call(e) : s.get(e)), f = (e, s, t) => s.has(e) ? _("Cannot add the same private member more than once") : s instanceof WeakSet ? s.add(e) : s.set(e, t), c = (e, s, t) => (y(e, s, "access private method"), t), h, r, m, x, v, w, b;
-const K = 2, P = `wordsmith:scan-node:v${K}:`;
-let i = class extends C($) {
+}, l = (e, s, t, p) => {
+  for (var o = p > 1 ? void 0 : p ? N(s, t) : s, u = e.length - 1, g; u >= 0; u--)
+    (g = e[u]) && (o = (p ? g(s, t, o) : g(o)) || o);
+  return p && o && P(s, t, o), o;
+}, v = (e, s, t) => s.has(e) || x("Cannot " + t), w = (e, s, t) => (v(e, s, "read from private field"), t ? t.call(e) : s.get(e)), h = (e, s, t) => s.has(e) ? x("Cannot add the same private member more than once") : s instanceof WeakSet ? s.add(e) : s.set(e, t), n = (e, s, t) => (v(e, s, "access private method"), t), m, _, r, b, y, $, f, k, S;
+const G = 2, z = `wordsmith:scan-node:v${G}:`;
+let i = class extends A(C) {
   constructor() {
-    super(...arguments), f(this, r), this._isLoading = !1, f(this, h, async () => {
+    super(...arguments), h(this, r), this._isLoading = !1, this._canManageIgnoredWords = !1, h(this, m, async () => {
       if (!this._contentKey) {
         this._error = "The current page could not be identified for scanning.";
         return;
       }
       this._isLoading = !0, this._error = void 0;
       try {
-        this._result = await A(this._contentKey), this._scannedAt = (/* @__PURE__ */ new Date()).toISOString(), c(this, r, v).call(this, this._result, this._scannedAt);
+        this._result = await W(this._contentKey), this._scannedAt = (/* @__PURE__ */ new Date()).toISOString(), n(this, r, f).call(this, this._result, this._scannedAt);
       } catch (e) {
         this._error = e instanceof Error ? e.message : "The page scan failed.";
       } finally {
         this._isLoading = !1;
       }
+    }), h(this, _, async (e) => {
+      this._error = void 0;
+      try {
+        await L(e), this._result && this._scannedAt && (this._result = M(this._result, e), n(this, r, f).call(this, this._result, this._scannedAt));
+      } catch (s) {
+        this._error = s instanceof Error ? s.message : "The word could not be ignored.";
+      }
     });
   }
   async connectedCallback() {
-    super.connectedCallback();
-    const e = await this.getContext(E);
+    super.connectedCallback(), O().then((t) => this._canManageIgnoredWords = t.canManage).catch(() => {
+    });
+    const e = await this.getContext(T);
     this._contentKey = e?.getUnique()?.toString();
-    const s = c(this, r, x).call(this);
+    const s = n(this, r, $).call(this);
     s && (this._result = s.result, this._scannedAt = s.scannedAt);
   }
   render() {
@@ -43,32 +52,41 @@ let i = class extends C($) {
           color="default"
           state=${this._isLoading ? "waiting" : void 0}
           ?disabled=${this._isLoading || !this._contentKey}
-          @click=${L(this, h)}
+          @click=${w(this, m)}
         >
           Scan this page
         </uui-button>
-        ${this._isLoading ? a`<p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Scanning this page - checking spelling and grammar, this can take a few seconds...</span></p>` : o}
-        ${!this._isLoading && this._scannedAt ? a`<p class="status-message">Last scanned: ${c(this, r, w).call(this, this._scannedAt)}</p>` : o}
-        ${this._error ? a`<p class="error-message">${this._error}</p>` : o}
+        ${this._isLoading ? a`<p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Scanning this page - checking spelling and grammar, this can take a few seconds...</span></p>` : c}
+        ${!this._isLoading && this._scannedAt ? a`<p class="status-message">Last scanned: ${n(this, r, k).call(this, this._scannedAt)}</p>` : c}
+        ${this._error ? a`<p class="error-message">${this._error}</p>` : c}
         ${this._result ? a`
               <div class="summary-grid">
                 <div class="summary-card"><span class="summary-label">Issues found</span><strong>${this._result.totalIssues}</strong></div>
                 <div class="summary-card"><span class="summary-label">Fields checked</span><strong>${this._result.totalPropertiesChecked}</strong></div>
               </div>
-            ` : o}
-        ${this._result?.warnings.length ? a`<ul class="warnings">${this._result.warnings.map((e) => a`<li>${e}</li>`)}</ul>` : o}
-        ${this._result?.pages.map((e) => c(this, r, b).call(this, e))}
+            ` : c}
+        ${this._result?.warnings.length ? a`<ul class="warnings">${this._result.warnings.map((e) => a`<li>${e}</li>`)}</ul>` : c}
+        ${this._result?.pages.map((e) => n(this, r, S).call(this, e))}
       </uui-box>
     `;
   }
 };
-h = /* @__PURE__ */ new WeakMap();
+m = /* @__PURE__ */ new WeakMap();
+_ = /* @__PURE__ */ new WeakMap();
 r = /* @__PURE__ */ new WeakSet();
-m = function() {
-  return this._contentKey ? `${P}${this._contentKey}` : void 0;
+b = function(e) {
+  return this._canManageIgnoredWords && K(e) ? a`<uui-button
+          compact
+          look="outline"
+          label=${`Ignore the word ${e.originalText} everywhere`}
+          @click=${() => w(this, _).call(this, e.originalText)}
+        >Ignore word</uui-button>` : c;
 };
-x = function() {
-  const e = c(this, r, m).call(this);
+y = function() {
+  return this._contentKey ? `${z}${this._contentKey}` : void 0;
+};
+$ = function() {
+  const e = n(this, r, y).call(this);
   if (e)
     try {
       const s = sessionStorage.getItem(e);
@@ -77,22 +95,22 @@ x = function() {
       return;
     }
 };
-v = function(e, s) {
-  const t = c(this, r, m).call(this);
+f = function(e, s) {
+  const t = n(this, r, y).call(this);
   if (t)
     try {
       sessionStorage.setItem(t, JSON.stringify({ scannedAt: s, result: e }));
     } catch {
     }
 };
-w = function(e) {
+k = function(e) {
   try {
     return new Date(e).toLocaleString();
   } catch {
     return e;
   }
 };
-b = function(e) {
+S = function(e) {
   return a`
       <article class="page-card">
         <div class="page-header">
@@ -113,8 +131,9 @@ b = function(e) {
                   <span class="issue-source issue-source--${s.source.toLowerCase().replace(".", "-")}">${s.source}</span>
                 </div>
                 <p class="issue-message">${s.message}</p>
-                ${s.originalText ? a`<p class="issue-snippet">Flagged: <span class="issue-flagged-text">${s.originalText}</span></p>` : o}
+                ${s.originalText ? a`<p class="issue-snippet">Flagged: <span class="issue-flagged-text">${s.originalText}</span></p>` : c}
                 <p class="issue-suggestion">Suggestion: <span class="issue-suggested-text">${s.suggestions[0] ?? "No suggestion provided"}</span></p>
+                ${n(this, r, b).call(this, s)}
               </div>
             `
   )}
@@ -122,7 +141,7 @@ b = function(e) {
       </article>
     `;
 };
-i.styles = k`
+i.styles = I`
     :host {
       display: block;
       padding: var(--uui-size-layout-1);
@@ -255,6 +274,10 @@ i.styles = k`
       color: #224d8f;
     }
 
+    .issue-card uui-button {
+      margin-top: 8px;
+    }
+
     .issue-snippet {
       color: #2d3b45;
     }
@@ -283,26 +306,29 @@ i.styles = k`
     }
   `;
 l([
-  p()
+  d()
 ], i.prototype, "_result", 2);
 l([
-  p()
+  d()
 ], i.prototype, "_scannedAt", 2);
 l([
-  p()
+  d()
 ], i.prototype, "_error", 2);
 l([
-  p()
+  d()
 ], i.prototype, "_contentKey", 2);
 l([
-  p()
+  d()
 ], i.prototype, "_isLoading", 2);
+l([
+  d()
+], i.prototype, "_canManageIgnoredWords", 2);
 i = l([
-  S("grammar-checker-workspace-view")
+  E("grammar-checker-workspace-view")
 ], i);
-const M = i;
+const B = i;
 export {
   i as GrammarCheckerWorkspaceViewElement,
-  M as default
+  B as default
 };
-//# sourceMappingURL=grammar-checker-workspace-view.element-CX7Cs4LB.js.map
+//# sourceMappingURL=grammar-checker-workspace-view.element-Dh3LaQi0.js.map
