@@ -84,7 +84,9 @@ public sealed class ScanReportStore : IScanReportStore
             .Select(row => new ScanReportSummaryDto
             {
                 Id = row.Id,
-                CreatedUtc = row.CreatedUtc,
+                // The database hands back an Unspecified-kind DateTime, which is serialized without a
+                // trailing Z and so shown by the browser as local time - an hour out during BST.
+                CreatedUtc = DateTime.SpecifyKind(row.CreatedUtc, DateTimeKind.Utc),
                 NodesScanned = row.NodesScanned,
                 PropertiesChecked = row.PropertiesChecked,
                 TotalIssues = row.TotalIssues,
