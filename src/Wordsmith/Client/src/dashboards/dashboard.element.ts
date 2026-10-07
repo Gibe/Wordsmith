@@ -133,7 +133,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
                   @input=${(event: Event) => (this._ignoredWordInput = (event.target as HTMLInputElement).value)}
                   @keydown=${(event: KeyboardEvent) => event.key === "Enter" && this.#onClickAddIgnoredWord()}
                 ></uui-input>
-                <uui-button look="secondary" ?disabled=${!this._ignoredWordInput.trim()} @click=${this.#onClickAddIgnoredWord}>
+                <uui-button label="Add word" look="secondary" ?disabled=${!this._ignoredWordInput.trim()} @click=${this.#onClickAddIgnoredWord}>
                   Add
                 </uui-button>
               </div>
@@ -222,13 +222,22 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
     }
   };
 
-  #onClickOpenReport = async (reportId: string) => {
+  #onClickOpenReport = async (event: Event, reportId: string) => {
+    const buttonElement = event.currentTarget as HTMLElement & { state?: string };
+    buttonElement.state = "waiting";
     this._error = undefined;
 
     try {
       this._result = await getReport(reportId);
+      buttonElement.state = undefined;
+
+      // The summary sits at the top of the page and the page-by-page results below the whole
+      // history list, so without this nothing visibly changes when you click View further down.
+      await this.updateComplete;
+      this.shadowRoot?.getElementById("site-scan")?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (error) {
       this._error = error instanceof Error ? error.message : "The report could not be opened.";
+      buttonElement.state = "failed";
     }
   };
 
@@ -346,10 +355,10 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
                   </p>
                 </div>
                 <div class="history-actions">
-                  <uui-button compact look="secondary" @click=${() => this.#onClickOpenReport(report.reportId)}>
+                  <uui-button compact label="View report" look="secondary" @click=${(event: Event) => this.#onClickOpenReport(event, report.reportId)}>
                     View
                   </uui-button>
-                  <uui-button compact look="placeholder" @click=${() => this.#onClickExport(report.reportId)}>
+                  <uui-button compact label="Export report" look="placeholder" @click=${() => this.#onClickExport(report.reportId)}>
                     Export report
                   </uui-button>
                 </div>
@@ -442,7 +451,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
         <div class="layout-main">
           ${this.#renderGrammarStatus()}
 
-          <uui-box headline="Site Content Scan">
+          <uui-box id="site-scan" headline="Site Content Scan">
             <div slot="header">Spelling (Hunspell) and grammar/style (Umbraco.AI) review, with saved reporting</div>
             <p>
               Scan text-bearing content properties, review saved reports, and export report files
@@ -450,6 +459,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
             </p>
             <div class="primary-actions">
               <uui-button
+                label="Scan site"
                 color="default"
                 look="primary"
                 state=${this._isLoading ? "waiting" : undefined}
@@ -459,6 +469,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
                 Scan Site
               </uui-button>
               <uui-button
+                label="Export report"
                 look="secondary"
                 ?disabled=${!this._result?.reportId || this._isExporting}
                 @click=${() => this.#onClickExport(this._result?.reportId)}>

@@ -3,12 +3,12 @@ import { UmbLitElement as W } from "@umbraco-cms/backoffice/lit-element";
 import { f as $, e as x, h as M } from "./grammar-checker.shared-BHeYnxQ5.js";
 import { r as b } from "./grammar-checker.tiptap-runner-C5NotHtZ.js";
 import { g as E, a as T, i as G } from "./scan-result.utils-DZbSlHuU.js";
-var O = Object.defineProperty, P = Object.getOwnPropertyDescriptor, w = (e) => {
+var A = Object.defineProperty, O = Object.getOwnPropertyDescriptor, w = (e) => {
   throw TypeError(e);
 }, a = (e, t, r, u) => {
-  for (var n = u > 1 ? void 0 : u ? P(t, r) : t, g = e.length - 1, _; g >= 0; g--)
+  for (var n = u > 1 ? void 0 : u ? O(t, r) : t, g = e.length - 1, _; g >= 0; g--)
     (_ = e[g]) && (n = (u ? _(t, r, n) : _(n)) || n);
-  return u && n && O(t, r, n), n;
+  return u && n && A(t, r, n), n;
 }, S = (e, t, r) => t.has(e) || w("Cannot " + r), c = (e, t, r) => (S(e, t, "read from private field"), r ? r.call(e) : t.get(e)), h = (e, t, r) => t.has(e) ? w("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, r), y = (e, t, r) => (S(e, t, "access private method"), r), d, m, f, p, v;
 let s = class extends W {
   constructor() {
@@ -50,9 +50,9 @@ let s = class extends W {
         ${t ? o`<span>${t}</span>` : l}
         ${this._selectedSuggestion ? o`
               <span class="suggestion">Suggestion: ${this._selectedSuggestion}</span>
-              <uui-button compact look="secondary" @click=${c(this, m)}>Apply suggestion</uui-button>
+              <uui-button compact label="Apply suggestion" look="secondary" @click=${c(this, m)}>Apply suggestion</uui-button>
             ` : l}
-        ${this._canManageIgnoredWords && this._selectedIgnorableWord ? o`<uui-button compact look="outline" @click=${c(this, f)}>Ignore word</uui-button>` : l}
+        ${this._canManageIgnoredWords && this._selectedIgnorableWord ? o`<uui-button compact label="Ignore word" look="outline" @click=${c(this, f)}>Ignore word</uui-button>` : l}
         ${this._warning ? o`<span class="muted">${this._warning}</span>` : l}
       </div>
     `;
@@ -156,4 +156,4 @@ export {
   s as GrammarCheckerTiptapStatusbarElement,
   F as default
 };
-//# sourceMappingURL=grammar-checker.tiptap-statusbar.element-ChcgqydZ.js.map
+//# sourceMappingURL=grammar-checker.tiptap-statusbar.element-DMQIJQi_.js.map

@@ -4,7 +4,7 @@ const a = [
     name: "Wordsmith Entrypoint",
     alias: "Wordsmith.Entrypoint",
     type: "backofficeEntryPoint",
-    js: () => import("./entrypoint-Bmpjs6tk.js")
+    js: () => import("./entrypoint-B-G669XD.js")
   }
 ], i = [
   {
@@ -22,7 +22,7 @@ const a = [
     name: "Wordsmith Dashboard",
     alias: "Wordsmith.Dashboard",
     type: "dashboard",
-    element: () => import("./dashboard.element-BAYxfiJR.js"),
+    element: () => import("./dashboard.element-DmxY97OD.js"),
     weight: -10,
     meta: {
       label: "Content Quality",
@@ -40,7 +40,7 @@ const a = [
     type: "workspaceView",
     name: "Wordsmith Workspace View",
     alias: "Wordsmith.WorkspaceView.NodeScan",
-    element: () => import("./grammar-checker-workspace-view.element-DAWgQEIq.js"),
+    element: () => import("./grammar-checker-workspace-view.element-bbhI1OyZ.js"),
     weight: 50,
     meta: {
       label: "Grammar",

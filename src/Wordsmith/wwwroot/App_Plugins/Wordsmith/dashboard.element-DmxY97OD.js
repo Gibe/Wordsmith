@@ -1,14 +1,14 @@
-import { LitElement as N, nothing as p, html as r, css as G, state as l, customElement as U } from "@umbraco-cms/backoffice/external/lit";
+import { LitElement as N, nothing as p, html as t, css as G, state as l, customElement as U } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin as j } from "@umbraco-cms/backoffice/element-api";
-import { s as F, g as W, e as V, l as B, a as q } from "./grammar-checker.client-Ds08366q.js";
+import { s as V, g as E, e as B, l as F, a as q } from "./grammar-checker.client-Ds08366q.js";
 import { a as k, w as I, g as J, r as K, i as Q } from "./scan-result.utils-DZbSlHuU.js";
-var X = Object.defineProperty, Y = Object.getOwnPropertyDescriptor, E = (e) => {
+var X = Object.defineProperty, Y = Object.getOwnPropertyDescriptor, W = (e) => {
   throw TypeError(e);
-}, n = (e, s, t, c) => {
-  for (var d = c > 1 ? void 0 : c ? Y(s, t) : s, y = e.length - 1, _; y >= 0; y--)
-    (_ = e[y]) && (d = (c ? _(s, t, d) : _(d)) || d);
-  return c && d && X(s, t, d), d;
-}, S = (e, s, t) => s.has(e) || E("Cannot " + t), u = (e, s, t) => (S(e, s, "read from private field"), t ? t.call(e) : s.get(e)), g = (e, s, t) => s.has(e) ? E("Cannot add the same private member more than once") : s instanceof WeakSet ? s.add(e) : s.set(e, t), i = (e, s, t) => (S(e, s, "access private method"), t), a, C, h, v, m, L, T, x, A, b, w, f, R, z, P, H, M, O, D, $;
+}, n = (e, s, r, c) => {
+  for (var d = c > 1 ? void 0 : c ? Y(s, r) : s, y = e.length - 1, _; y >= 0; y--)
+    (_ = e[y]) && (d = (c ? _(s, r, d) : _(d)) || d);
+  return c && d && X(s, r, d), d;
+}, S = (e, s, r) => s.has(e) || W("Cannot " + r), u = (e, s, r) => (S(e, s, "read from private field"), r ? r.call(e) : s.get(e)), g = (e, s, r) => s.has(e) ? W("Cannot add the same private member more than once") : s instanceof WeakSet ? s.add(e) : s.set(e, r), i = (e, s, r) => (S(e, s, "access private method"), r), a, C, h, v, m, L, T, x, A, b, w, f, R, z, P, H, M, O, D, $;
 let o = class extends j(N) {
   constructor() {
     super(...arguments), g(this, a), this._history = [], this._isLoading = !1, this._isHistoryLoading = !1, this._isExporting = !1, this._ignoredWords = { words: [], canManage: !1 }, this._ignoredWordInput = "", g(this, v, (e) => i(this, a, h).call(this, () => k(e), () => {
@@ -23,25 +23,26 @@ let o = class extends j(N) {
       const s = e.currentTarget;
       s.state = "waiting", this._isLoading = !0, this._error = void 0;
       try {
-        this._result = await F(), await i(this, a, x).call(this, !1), s.state = "success";
-      } catch (t) {
-        this._error = t instanceof Error ? t.message : "The scan failed.", s.state = "failed";
+        this._result = await V(), await i(this, a, x).call(this, !1), s.state = "success";
+      } catch (r) {
+        this._error = r instanceof Error ? r.message : "The scan failed.", s.state = "failed";
       } finally {
         this._isLoading = !1;
       }
-    }), g(this, w, async (e) => {
-      this._error = void 0;
+    }), g(this, w, async (e, s) => {
+      const r = e.currentTarget;
+      r.state = "waiting", this._error = void 0;
       try {
-        this._result = await W(e);
-      } catch (s) {
-        this._error = s instanceof Error ? s.message : "The report could not be opened.";
+        this._result = await E(s), r.state = void 0, await this.updateComplete, this.shadowRoot?.getElementById("site-scan")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (c) {
+        this._error = c instanceof Error ? c.message : "The report could not be opened.", r.state = "failed";
       }
     }), g(this, f, async (e) => {
       if (e) {
         this._error = void 0, this._isExporting = !0;
         try {
-          const { blob: s, fileName: t } = await V(e), c = URL.createObjectURL(s), d = document.createElement("a");
-          d.href = c, d.download = t, d.click(), URL.revokeObjectURL(c);
+          const { blob: s, fileName: r } = await B(e), c = URL.createObjectURL(s), d = document.createElement("a");
+          d.href = c, d.download = r, d.click(), URL.revokeObjectURL(c);
         } catch (s) {
           this._error = s instanceof Error ? s.message : "The report export failed.";
         } finally {
@@ -54,7 +55,7 @@ let o = class extends j(N) {
     super.connectedCallback(), i(this, a, x).call(this, !0), i(this, a, A).call(this), i(this, a, C).call(this);
   }
   render() {
-    return r`
+    return t`
       <div class="layout">
         <aside class="layout-sidebar">
           ${i(this, a, M).call(this)}
@@ -63,7 +64,7 @@ let o = class extends j(N) {
         <div class="layout-main">
           ${i(this, a, R).call(this)}
 
-          <uui-box headline="Site Content Scan">
+          <uui-box id="site-scan" headline="Site Content Scan">
             <div slot="header">Spelling (Hunspell) and grammar/style (Umbraco.AI) review, with saved reporting</div>
             <p>
               Scan text-bearing content properties, review saved reports, and export report files
@@ -71,6 +72,7 @@ let o = class extends j(N) {
             </p>
             <div class="primary-actions">
               <uui-button
+                label="Scan site"
                 color="default"
                 look="primary"
                 state=${this._isLoading ? "waiting" : void 0}
@@ -80,14 +82,15 @@ let o = class extends j(N) {
                 Scan Site
               </uui-button>
               <uui-button
+                label="Export report"
                 look="secondary"
                 ?disabled=${!this._result?.reportId || this._isExporting}
                 @click=${() => u(this, f).call(this, this._result?.reportId)}>
                 Export report
               </uui-button>
             </div>
-            ${this._isLoading ? r`<p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Scanning content and saving report...</span></p>` : p}
-            ${this._error ? r`<p class="error-message">${this._error}</p>` : p}
+            ${this._isLoading ? t`<p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Scanning content and saving report...</span></p>` : p}
+            ${this._error ? t`<p class="error-message">${this._error}</p>` : p}
             ${i(this, a, z).call(this)}
           </uui-box>
 
@@ -112,44 +115,44 @@ h = async function(e, s) {
   this._ignoredWordsError = void 0;
   try {
     this._ignoredWords = await e(), s?.();
-  } catch (t) {
-    this._ignoredWordsError = t instanceof Error ? t.message : "The ignore list could not be updated.";
+  } catch (r) {
+    this._ignoredWordsError = r instanceof Error ? r.message : "The ignore list could not be updated.";
   }
 };
 v = /* @__PURE__ */ new WeakMap();
 m = /* @__PURE__ */ new WeakMap();
 L = function() {
   const { words: e, canManage: s } = this._ignoredWords;
-  return r`
+  return t`
       <uui-box headline="Ignored Words">
         <div slot="header">Words the spell checker never flags - brand names, people, products, jargon</div>
-        ${this._ignoredWordsError ? r`<p class="error-message">${this._ignoredWordsError}</p>` : p}
-        ${s ? r`
+        ${this._ignoredWordsError ? t`<p class="error-message">${this._ignoredWordsError}</p>` : p}
+        ${s ? t`
               <div class="ignored-word-form">
                 <uui-input
                   label="Word to ignore"
                   placeholder="Add a word..."
                   .value=${this._ignoredWordInput}
-                  @input=${(t) => this._ignoredWordInput = t.target.value}
-                  @keydown=${(t) => t.key === "Enter" && u(this, m).call(this)}
+                  @input=${(r) => this._ignoredWordInput = r.target.value}
+                  @keydown=${(r) => r.key === "Enter" && u(this, m).call(this)}
                 ></uui-input>
-                <uui-button look="secondary" ?disabled=${!this._ignoredWordInput.trim()} @click=${u(this, m)}>
+                <uui-button label="Add word" look="secondary" ?disabled=${!this._ignoredWordInput.trim()} @click=${u(this, m)}>
                   Add
                 </uui-button>
               </div>
-            ` : r`<p class="status-message">Only administrators can change the ignore list.</p>`}
-        ${e.length === 0 ? r`<p class="status-message">No words are being ignored.</p>` : r`
+            ` : t`<p class="status-message">Only administrators can change the ignore list.</p>`}
+        ${e.length === 0 ? t`<p class="status-message">No words are being ignored.</p>` : t`
               <ul class="ignored-word-list">
                 ${e.map(
-    (t) => r`
+    (r) => t`
                     <li>
-                      <span>${t}</span>
-                      ${s ? r`<button
+                      <span>${r}</span>
+                      ${s ? t`<button
                             type="button"
                             class="ignored-word-remove"
-                            title=${`Stop ignoring "${t}"`}
-                            aria-label=${`Stop ignoring ${t}`}
-                            @click=${() => i(this, a, h).call(this, () => K(t))}
+                            title=${`Stop ignoring "${r}"`}
+                            aria-label=${`Stop ignoring ${r}`}
+                            @click=${() => i(this, a, h).call(this, () => K(r))}
                           ><uui-icon name="icon-wrong"></uui-icon></button>` : p}
                     </li>
                   `
@@ -160,7 +163,7 @@ L = function() {
     `;
 };
 T = function(e) {
-  return this._ignoredWords.canManage && Q(e) ? r`<uui-button
+  return this._ignoredWords.canManage && Q(e) ? t`<uui-button
           compact
           look="outline"
           label=${`Ignore the word ${e.originalText} everywhere`}
@@ -170,7 +173,7 @@ T = function(e) {
 x = async function(e) {
   this._isHistoryLoading = !0, this._historyError = void 0;
   try {
-    this._history = await B(), e && this._history.length > 0 && (this._result = await W(this._history[0].reportId));
+    this._history = await F(), e && this._history.length > 0 && (this._result = await E(this._history[0].reportId));
   } catch (s) {
     this._historyError = s instanceof Error ? s.message : "The report history failed to load.";
   } finally {
@@ -189,10 +192,10 @@ b = /* @__PURE__ */ new WeakMap();
 w = /* @__PURE__ */ new WeakMap();
 f = /* @__PURE__ */ new WeakMap();
 R = function() {
-  return r`
+  return t`
       <uui-box headline="Grammar Provider">
         <div slot="header">Spelling always runs locally; grammar/style checking is powered by Umbraco.AI</div>
-        ${this._grammarStatusError ? r`<p class="status-message">Grammar provider status is unavailable right now (${this._grammarStatusError}). Spelling checks still work.</p>` : this._grammarStatus ? this._grammarStatus.configured ? r`<p class="status-ok">Grammar checking: <strong>enabled</strong> via ${this._grammarStatus.provider}.</p>` : r`
+        ${this._grammarStatusError ? t`<p class="status-message">Grammar provider status is unavailable right now (${this._grammarStatusError}). Spelling checks still work.</p>` : this._grammarStatus ? this._grammarStatus.configured ? t`<p class="status-ok">Grammar checking: <strong>enabled</strong> via ${this._grammarStatus.provider}.</p>` : t`
                   <p class="status-warning">
                     Grammar checking: <strong>not configured</strong> - spelling-only checks are active.
                   </p>
@@ -201,15 +204,15 @@ R = function() {
                     create a Connection (API key for your AI provider of choice), then a Profile aliased
                     <code>wordsmith-grammar-check</code>.
                   </p>
-                ` : r`<p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Loading grammar provider status...</span></p>`}
+                ` : t`<p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Loading grammar provider status...</span></p>`}
       </uui-box>
     `;
 };
 z = function() {
-  return this._result ? r`
+  return this._result ? t`
       <div class="report-meta">
         <span>${i(this, a, D).call(this) ? "Viewing latest saved report" : "Viewing historical report"}</span>
-        ${this._result.createdAt ? r`<span>Scanned ${i(this, a, $).call(this, this._result.createdAt)}</span>` : p}
+        ${this._result.createdAt ? t`<span>Scanned ${i(this, a, $).call(this, this._result.createdAt)}</span>` : p}
       </div>
       <div class="summary-grid">
         <div class="summary-card">
@@ -229,26 +232,26 @@ z = function() {
           <strong>${this._result.totalPropertiesChecked}</strong>
         </div>
       </div>
-    ` : r`<p>Run a scan to review spelling and grammar issues across your site.</p>`;
+    ` : t`<p>Run a scan to review spelling and grammar issues across your site.</p>`;
 };
 P = function() {
-  return this._result?.warnings.length ? r`
+  return this._result?.warnings.length ? t`
       <uui-box headline="Warnings">
         <ul class="warnings">
-          ${this._result.warnings.map((e) => r`<li>${e}</li>`)}
+          ${this._result.warnings.map((e) => t`<li>${e}</li>`)}
         </ul>
       </uui-box>
     ` : p;
 };
 H = function() {
-  return r`
+  return t`
       <uui-box headline="Scan History">
-        ${this._isHistoryLoading ? r`<p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Loading saved reports...</span></p>` : p}
-        ${this._historyError ? r`<p class="error-message">${this._historyError}</p>` : p}
-        ${this._history.length === 0 && !this._isHistoryLoading ? r`<p>No saved reports yet. Run your first site scan to create one.</p>` : p}
+        ${this._isHistoryLoading ? t`<p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Loading saved reports...</span></p>` : p}
+        ${this._historyError ? t`<p class="error-message">${this._historyError}</p>` : p}
+        ${this._history.length === 0 && !this._isHistoryLoading ? t`<p>No saved reports yet. Run your first site scan to create one.</p>` : p}
         <div class="history-list">
           ${this._history.map(
-    (e) => r`
+    (e) => t`
               <article class="history-card ${this._result?.reportId === e.reportId ? "active" : ""}">
                 <div>
                   <strong>${i(this, a, $).call(this, e.createdAt)}</strong>
@@ -258,10 +261,10 @@ H = function() {
                   </p>
                 </div>
                 <div class="history-actions">
-                  <uui-button compact look="secondary" @click=${() => u(this, w).call(this, e.reportId)}>
+                  <uui-button compact label="View report" look="secondary" @click=${(s) => u(this, w).call(this, s, e.reportId)}>
                     View
                   </uui-button>
-                  <uui-button compact look="placeholder" @click=${() => u(this, f).call(this, e.reportId)}>
+                  <uui-button compact label="Export report" look="placeholder" @click=${() => u(this, f).call(this, e.reportId)}>
                     Export report
                   </uui-button>
                 </div>
@@ -273,12 +276,12 @@ H = function() {
     `;
 };
 M = function() {
-  return r`
+  return t`
       <uui-box headline="Pages in report">
-        ${this._result?.pages.length ? r`
+        ${this._result?.pages.length ? t`
               <nav class="page-nav" aria-label="Reported pages">
                 ${this._result.pages.map(
-    (e) => r`
+    (e) => t`
                     <article class="page-nav-card">
                       <a class="page-nav-link" href=${`#page-${e.pageId}`}>${e.pageName}</a>
                       <div class="page-nav-meta">
@@ -289,12 +292,12 @@ M = function() {
                   `
   )}
               </nav>
-            ` : r`<p class="sidebar-empty">Run or open a report to see reported pages here.</p>`}
+            ` : t`<p class="sidebar-empty">Run or open a report to see reported pages here.</p>`}
       </uui-box>
     `;
 };
 O = function(e) {
-  return r`
+  return t`
       <uui-box id=${`page-${e.pageId}`} headline=${e.pageName}>
         <div slot="header" class="page-header">
           <span>${e.issueCount} issue${e.issueCount === 1 ? "" : "s"}</span>
@@ -306,7 +309,7 @@ O = function(e) {
         </div>
         <div class="issue-list">
           ${e.issues.map(
-    (s) => r`
+    (s) => t`
               <article class="issue-card">
                 <div class="issue-topline">
                   <span class="issue-property">${s.propertyAlias}</span>
@@ -314,7 +317,7 @@ O = function(e) {
                   <span class="issue-source issue-source--${s.source.toLowerCase().replace(".", "-")}">${s.source}</span>
                 </div>
                 <p class="issue-message">${s.message}</p>
-                ${s.originalText ? r`<p class="issue-snippet">Flagged: <span class="issue-flagged-text">${s.originalText}</span></p>` : p}
+                ${s.originalText ? t`<p class="issue-snippet">Flagged: <span class="issue-flagged-text">${s.originalText}</span></p>` : p}
                 <p class="issue-suggestion">
                   Suggestion: <span class="issue-suggested-text">${s.suggestions[0] ?? "No suggestion provided"}</span>
                 </p>
@@ -717,9 +720,9 @@ n([
 o = n([
   U("wordsmith-dashboard")
 ], o);
-const te = o;
+const re = o;
 export {
   o as WordsmithDashboardElement,
-  te as default
+  re as default
 };
-//# sourceMappingURL=dashboard.element-BAYxfiJR.js.map
+//# sourceMappingURL=dashboard.element-DmxY97OD.js.map

@@ -187,6 +187,7 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
       <uui-box headline="Page Grammar Scan">
         <p>Scan this node only, including title, subtitle, body, and other text-bearing properties.</p>
         <uui-button
+          label="Scan this page"
           look="primary"
           color="default"
           state=${this._isLoading ? "waiting" : undefined}

@@ -9,7 +9,7 @@ var P = Object.defineProperty, N = Object.getOwnPropertyDescriptor, x = (e) => {
   for (var o = d > 1 ? void 0 : d ? N(s, t) : s, u = e.length - 1, g; u >= 0; u--)
     (g = e[u]) && (o = (d ? g(s, t, o) : g(o)) || o);
   return d && o && P(s, t, o), o;
-}, v = (e, s, t) => s.has(e) || x("Cannot " + t), w = (e, s, t) => (v(e, s, "read from private field"), t ? t.call(e) : s.get(e)), h = (e, s, t) => s.has(e) ? x("Cannot add the same private member more than once") : s instanceof WeakSet ? s.add(e) : s.set(e, t), n = (e, s, t) => (v(e, s, "access private method"), t), m, _, r, b, y, $, f, k, S;
+}, v = (e, s, t) => s.has(e) || x("Cannot " + t), b = (e, s, t) => (v(e, s, "read from private field"), t ? t.call(e) : s.get(e)), h = (e, s, t) => s.has(e) ? x("Cannot add the same private member more than once") : s instanceof WeakSet ? s.add(e) : s.set(e, t), n = (e, s, t) => (v(e, s, "access private method"), t), m, _, r, w, y, $, f, k, S;
 const G = 2, z = `wordsmith:scan-node:v${G}:`;
 let i = class extends A(C) {
   constructor() {
@@ -48,11 +48,12 @@ let i = class extends A(C) {
       <uui-box headline="Page Grammar Scan">
         <p>Scan this node only, including title, subtitle, body, and other text-bearing properties.</p>
         <uui-button
+          label="Scan this page"
           look="primary"
           color="default"
           state=${this._isLoading ? "waiting" : void 0}
           ?disabled=${this._isLoading || !this._contentKey}
-          @click=${w(this, m)}
+          @click=${b(this, m)}
         >
           Scan this page
         </uui-button>
@@ -74,12 +75,12 @@ let i = class extends A(C) {
 m = /* @__PURE__ */ new WeakMap();
 _ = /* @__PURE__ */ new WeakMap();
 r = /* @__PURE__ */ new WeakSet();
-b = function(e) {
+w = function(e) {
   return this._canManageIgnoredWords && K(e) ? a`<uui-button
           compact
           look="outline"
           label=${`Ignore the word ${e.originalText} everywhere`}
-          @click=${() => w(this, _).call(this, e.originalText)}
+          @click=${() => b(this, _).call(this, e.originalText)}
         >Ignore word</uui-button>` : c;
 };
 y = function() {
@@ -133,7 +134,7 @@ S = function(e) {
                 <p class="issue-message">${s.message}</p>
                 ${s.originalText ? a`<p class="issue-snippet">Flagged: <span class="issue-flagged-text">${s.originalText}</span></p>` : c}
                 <p class="issue-suggestion">Suggestion: <span class="issue-suggested-text">${s.suggestions[0] ?? "No suggestion provided"}</span></p>
-                ${n(this, r, b).call(this, s)}
+                ${n(this, r, w).call(this, s)}
               </div>
             `
   )}
@@ -336,4 +337,4 @@ export {
   i as GrammarCheckerWorkspaceViewElement,
   B as default
 };
-//# sourceMappingURL=grammar-checker-workspace-view.element-DAWgQEIq.js.map
+//# sourceMappingURL=grammar-checker-workspace-view.element-bbhI1OyZ.js.map

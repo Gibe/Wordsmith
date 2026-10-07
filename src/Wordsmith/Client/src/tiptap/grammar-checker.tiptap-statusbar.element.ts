@@ -150,11 +150,11 @@ export class GrammarCheckerTiptapStatusbarElement extends UmbLitElement {
         ${this._selectedSuggestion
           ? html`
               <span class="suggestion">Suggestion: ${this._selectedSuggestion}</span>
-              <uui-button compact look="secondary" @click=${this.#onApplySuggestion}>Apply suggestion</uui-button>
+              <uui-button compact label="Apply suggestion" look="secondary" @click=${this.#onApplySuggestion}>Apply suggestion</uui-button>
             `
           : nothing}
         ${this._canManageIgnoredWords && this._selectedIgnorableWord
-          ? html`<uui-button compact look="outline" @click=${this.#onIgnoreWord}>Ignore word</uui-button>`
+          ? html`<uui-button compact label="Ignore word" look="outline" @click=${this.#onIgnoreWord}>Ignore word</uui-button>`
           : nothing}
         ${this._warning ? html`<span class="muted">${this._warning}</span>` : nothing}
       </div>

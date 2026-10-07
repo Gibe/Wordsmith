@@ -30,7 +30,7 @@ const o = [
     type: "tiptapStatusbarExtension",
     alias: "Wordsmith.Tiptap.Statusbar",
     name: "Wordsmith Tiptap Statusbar Extension",
-    element: () => import("./grammar-checker.tiptap-statusbar.element-ChcgqydZ.js"),
+    element: () => import("./grammar-checker.tiptap-statusbar.element-DMQIJQi_.js"),
     forExtensions: ["Wordsmith.Tiptap.Grammar"],
     meta: {
       alias: "grammarStatus",
@@ -54,4 +54,4 @@ export {
   c as onInit,
   l as onUnload
 };
-//# sourceMappingURL=entrypoint-Bmpjs6tk.js.map
+//# sourceMappingURL=entrypoint-B-G669XD.js.map
