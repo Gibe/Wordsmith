@@ -42,6 +42,9 @@ Restart the site. Spelling checks are active immediately - no further configurat
 Don't have a key yet? [Get a free Google Gemini API key](https://aistudio.google.com/app/apikey) -
 no credit card needed.
 
+To have suggestions follow your house style, attach an Umbraco.AI **Context** (your style guide) to
+that Profile - see the GitHub README for the steps.
+
 See the [GitHub README](https://github.com/djevy/wordsmith#configuration) for the full
 configuration options (e.g. using a different Profile alias).
 

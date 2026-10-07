@@ -77,6 +77,21 @@ Wordsmith simply runs spelling-only; nothing breaks.
   stay comfortably under whatever rate limit your Connection is subject to. Doesn't affect the
   interactive in-editor check.
 
+### Style guide (optional)
+
+To make grammar and style suggestions follow your house style, give Wordsmith's Profile a
+**Context** in Umbraco.AI - one site-wide style guide, written once:
+
+1. In Umbraco.AI's backoffice, create a **Context** and add a text resource describing your style:
+   tone of voice, spelling convention (e.g. UK English), words to avoid or prefer, how to refer to
+   your products, and so on.
+2. Open the `wordsmith-grammar-check` **Profile** and attach that Context to it.
+
+From then on, text that breaks the guide is reported as a **style** issue with a suggestion that
+follows it. Without a Context, Wordsmith checks grammar and general style only. The guide is
+applied by Umbraco.AI, so it works with any provider, and the same Context can be shared with other
+Umbraco.AI features on the site.
+
 ### Spelling
 
 Optional, only needed to change the defaults:

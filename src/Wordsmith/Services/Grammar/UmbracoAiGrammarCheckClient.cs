@@ -91,7 +91,7 @@ public sealed class UmbracoAiGrammarCheckClient : IGrammarCheckClient
         }
     }
 
-    private static string BuildSystemPrompt(string language) =>
+    internal static string BuildSystemPrompt(string language) =>
         $"""
         You are a grammar and style checker. Analyze the given text, written in "{language}", and
         identify grammar, style, punctuation, and spelling issues. For each issue, report:
@@ -106,6 +106,10 @@ public sealed class UmbracoAiGrammarCheckClient : IGrammarCheckClient
         - "suggestions": suggested replacements.
         - "issueType": one of "grammar", "style", "punctuation", "spelling".
         If there are no issues, return an empty list.
+
+        If a style guide or brand voice guidelines have been provided to you (for example as
+        context attached to this request), also report text that breaks them as "style" issues,
+        and make the suggestions follow the guidelines. Otherwise do not invent style rules.
         """;
 
     /// <summary>The structured-output envelope requested via <c>WithOutputSchema</c>.</summary>

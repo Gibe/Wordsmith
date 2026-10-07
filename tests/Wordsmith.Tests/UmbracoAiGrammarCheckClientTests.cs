@@ -22,6 +22,16 @@ public class UmbracoAiGrammarCheckClientTests
     private static ChatResponse TextResponse(string text) => new(new ChatMessage(ChatRole.Assistant, text));
 
     [Fact]
+    public void SystemPrompt_NamesTheLanguageAndTellsTheModelToFollowAnyStyleGuide()
+    {
+        string prompt = UmbracoAiGrammarCheckClient.BuildSystemPrompt("en-GB");
+
+        Assert.Contains("\"en-GB\"", prompt);
+        Assert.Contains("style guide", prompt);
+        Assert.Contains("do not invent style rules", prompt, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task CheckAsync_ValidJsonResponse_ReturnsMappedIssues()
     {
         var chatService = new Mock<IAIChatService>();
