@@ -55,6 +55,13 @@ public partial class TextPropertyExtractor : ITextPropertyExtractor
             return false;
         }
 
+        // A rich text value saved from the backoffice is JSON ({"markup": "<p>...</p>", "blocks": {...}}),
+        // not HTML. Check the markup - the JSON's own keys ("contentData", "settingsData") aren't content.
+        if (PreferredEditors.Contains(editorAlias) && TryReadRichTextJson(rawText, out string? markup, out _))
+        {
+            rawText = markup ?? string.Empty;
+        }
+
         string plainText = HtmlTextNormalizer.Normalize(rawText);
         if (string.IsNullOrWhiteSpace(plainText))
         {
@@ -91,6 +98,58 @@ public partial class TextPropertyExtractor : ITextPropertyExtractor
         if (TryExtract(property, out ExtractedTextProperty single))
         {
             yield return single;
+        }
+
+        // A rich text editor can hold blocks as well as markup; their text is checked too.
+        if (PreferredEditors.Contains(editorAlias)
+            && property.GetValue() is string richTextJson
+            && TryReadRichTextJson(richTextJson, out _, out string? blocksJson)
+            && blocksJson is not null)
+        {
+            foreach (ExtractedTextProperty extracted in ExtractFromRawBlockJson(blocksJson, property.Alias))
+            {
+                yield return extracted;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Reads a rich text editor's stored value when it is the backoffice's JSON form. Returns false for
+    /// anything else (plain HTML, a plain text value, JSON of some other shape), which is then used as it is.
+    /// <paramref name="markup"/> is the HTML; <paramref name="blocksJson"/> is the raw "blocks" object, if any.
+    /// </summary>
+    private static bool TryReadRichTextJson(string raw, out string? markup, out string? blocksJson)
+    {
+        markup = null;
+        blocksJson = null;
+
+        if (!raw.TrimStart().StartsWith('{'))
+        {
+            return false;
+        }
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(raw);
+            JsonElement root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("markup", out JsonElement markupElement)
+                || markupElement.ValueKind != JsonValueKind.String)
+            {
+                return false;
+            }
+
+            markup = markupElement.GetString();
+            if (root.TryGetProperty("blocks", out JsonElement blocks) && blocks.ValueKind == JsonValueKind.Object)
+            {
+                blocksJson = blocks.GetRawText();
+            }
+
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
         }
     }
 

@@ -149,4 +149,75 @@ public class TextPropertyExtractorTests
 
         Assert.Equal(expected, result);
     }
+
+    // Rich text saved from the backoffice is stored as JSON, not HTML.
+    private const string RichTextJsonMarkupOnly =
+        """{"markup":"<p>Welcome to our company, we are glad you are here.</p>","blocks":{"layout":{},"contentData":[],"settingsData":[],"expose":[]}}""";
+
+    [Fact]
+    public void TryExtract_RichTextJsonValue_ChecksTheMarkupNotTheJsonKeys()
+    {
+        var extractor = new TextPropertyExtractor();
+        IProperty property = CreateProperty("bodyText", "Umbraco.RichText", RichTextJsonMarkupOnly);
+
+        bool extracted = extractor.TryExtract(property, out ExtractedTextProperty result);
+
+        Assert.True(extracted);
+        Assert.Equal("Welcome to our company, we are glad you are here.", result.PlainText);
+        Assert.DoesNotContain("contentData", result.PlainText);
+        Assert.DoesNotContain("settingsData", result.PlainText);
+    }
+
+    [Fact]
+    public void ExtractAll_RichTextJsonValue_YieldsTheMarkupOnce()
+    {
+        var extractor = new TextPropertyExtractor();
+        IProperty property = CreateProperty("bodyText", "Umbraco.RichText", RichTextJsonMarkupOnly);
+
+        List<ExtractedTextProperty> results = extractor.ExtractAll(property).ToList();
+
+        ExtractedTextProperty only = Assert.Single(results);
+        Assert.Equal("bodyText", only.PropertyPath);
+    }
+
+    [Fact]
+    public void ExtractAll_RichTextWithBlocks_AlsoChecksTheTextInsideTheBlocks()
+    {
+        const string json = """
+            {"markup":"<p>Intro paragraph with enough words to count.</p>",
+             "blocks":{"layout":{},
+               "contentData":[{"contentTypeKey":"c1","key":"k1","values":[{"alias":"heading","value":"A heading that is long enough to check."}]}],
+               "settingsData":[],"expose":[]}}
+            """;
+        var extractor = new TextPropertyExtractor();
+        IProperty property = CreateProperty("bodyText", "Umbraco.RichText", json);
+
+        List<ExtractedTextProperty> results = extractor.ExtractAll(property).ToList();
+
+        Assert.Equal(2, results.Count);
+        Assert.Equal("Intro paragraph with enough words to count.", results[0].PlainText);
+        Assert.Equal("bodyText > block[0] > heading", results[1].PropertyPath);
+        Assert.Equal("A heading that is long enough to check.", results[1].PlainText);
+    }
+
+    [Fact]
+    public void TryExtract_RichTextJsonWithNothingInIt_ReturnsFalse()
+    {
+        var extractor = new TextPropertyExtractor();
+        IProperty property = CreateProperty(
+            "bodyText",
+            "Umbraco.RichText",
+            """{"markup":"","blocks":{"layout":{},"contentData":[],"settingsData":[],"expose":[]}}""");
+
+        Assert.False(extractor.TryExtract(property, out _));
+    }
+
+    [Fact]
+    public void TryExtract_RichTextValueThatIsBrokenJson_DoesNotThrow()
+    {
+        var extractor = new TextPropertyExtractor();
+        IProperty property = CreateProperty("bodyText", "Umbraco.RichText", """{"markup": "<p>cut off""");
+
+        Assert.Null(Record.Exception(() => extractor.TryExtract(property, out _)));
+    }
 }

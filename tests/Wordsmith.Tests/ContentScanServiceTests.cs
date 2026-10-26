@@ -286,4 +286,30 @@ public class ContentScanServiceTests
         Assert.Equal([0, 1, 2, 3, 4], progress.Reports.Select(report => report.Completed).Order());
         Assert.All(progress.Reports, report => Assert.Equal(4, report.Total));
     }
+
+    [Fact]
+    public async Task GrammarIssues_AreRecordedAgainstTheFieldTheyWereFoundIn()
+    {
+        // A provider doesn't know which field it was handed, so it leaves the alias blank.
+        var service = CreateService(
+            async (text, ct) => await Result(new GrammarIssueDto
+            {
+                PropertyAlias = string.Empty,
+                IssueType = "grammar",
+                Source = "Umbraco.AI",
+                Message = "Subject-verb agreement",
+                OriginalText = "is",
+                Suggestions = ["are"],
+                Offset = 0,
+                Length = 2
+            }),
+            ["body"]);
+
+        ScanResultDto result = await service.ScanAsync();
+
+        GrammarIssueDto issue = Assert.Single(Assert.Single(result.Pages).Issues);
+        Assert.Equal("field-body", issue.PropertyAlias);
+        Assert.Equal("Subject-verb agreement", issue.Message);
+        Assert.Equal(["are"], issue.Suggestions);
+    }
 }

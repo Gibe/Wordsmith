@@ -218,7 +218,15 @@ public class ContentScanService : IContentScanService
         {
             IReadOnlyList<GrammarIssueDto> grammarIssues =
                 await _grammarCheckClient.CheckAsync(field.Text, "en", timeout.Token);
-            field.GrammarIssues.AddRange(IgnoredWordFilter.RemoveIgnoredSpelling(grammarIssues, _ignoredWordStore));
+
+            // The provider doesn't know which field it was given, so record it - otherwise the report
+            // and its export have a blank Field for every grammar issue.
+            field.GrammarIssues.AddRange(
+                IgnoredWordFilter
+                    .RemoveIgnoredSpelling(grammarIssues, _ignoredWordStore)
+                    .Select(issue => string.IsNullOrEmpty(issue.PropertyAlias)
+                        ? issue.WithPropertyAlias(field.Extracted.PropertyPath)
+                        : issue));
         }
         catch (Exception exception)
         {

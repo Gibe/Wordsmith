@@ -22,4 +22,17 @@ public class GrammarIssueDto
     public int Offset { get; init; }
 
     public int Length { get; init; }
+
+    /// <summary>A copy of this issue, recorded as found in the given field.</summary>
+    public GrammarIssueDto WithPropertyAlias(string propertyAlias) => new()
+    {
+        PropertyAlias = propertyAlias,
+        IssueType = IssueType,
+        Source = Source,
+        Message = Message,
+        OriginalText = OriginalText,
+        Suggestions = Suggestions,
+        Offset = Offset,
+        Length = Length
+    };
 }

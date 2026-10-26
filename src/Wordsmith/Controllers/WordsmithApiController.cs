@@ -226,7 +226,10 @@ namespace Wordsmith.Controllers
             {
                 string language = string.IsNullOrWhiteSpace(culture) ? "en" : culture;
                 IReadOnlyList<GrammarIssueDto> grammarIssues = await _grammarCheckClient.CheckAsync(text, language, cancellationToken);
-                issues.AddRange(IgnoredWordFilter.RemoveIgnoredSpelling(grammarIssues, _ignoredWordStore));
+                issues.AddRange(
+                    IgnoredWordFilter
+                        .RemoveIgnoredSpelling(grammarIssues, _ignoredWordStore)
+                        .Select(issue => string.IsNullOrEmpty(issue.PropertyAlias) ? issue.WithPropertyAlias(propertyAlias) : issue));
             }
             catch (OperationCanceledException)
             {
