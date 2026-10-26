@@ -1,6 +1,6 @@
 import { html as k, property as _, state as C, customElement as g } from "@umbraco-cms/backoffice/external/lit";
 import { UmbLitElement as y } from "@umbraco-cms/backoffice/lit-element";
-import { e as E } from "./grammar-checker.shared-BHeYnxQ5.js";
+import { e as E } from "./grammar-checker.shared-BdkHj-7_.js";
 var T = Object.defineProperty, w = Object.getOwnPropertyDescriptor, v = (t) => {
   throw TypeError(t);
 }, s = (t, e, a, o) => {
@@ -67,4 +67,4 @@ export {
   i as GrammarCheckerTiptapToolbarButtonElement,
   P as default
 };
-//# sourceMappingURL=grammar-checker.tiptap-toolbar-button.element-CSaouuWp.js.map
+//# sourceMappingURL=grammar-checker.tiptap-toolbar-button.element-BBY8OTI6.js.map

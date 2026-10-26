@@ -1,13 +1,14 @@
 import { css as h } from "@umbraco-cms/backoffice/external/lit";
 import { UmbTiptapExtensionApiBase as p, Extension as g } from "@umbraco-cms/backoffice/tiptap";
-import { g as c, a as f, d as b, c as x, b as v } from "./grammar-checker.shared-BHeYnxQ5.js";
-import { i as m, a as y, g as w } from "./scan-result.utils-DZbSlHuU.js";
-const E = "[data-grammar-issue-id]", C = 250, I = 5;
+import { g as c, a as f, d as b, p as x, c as v, b as y } from "./grammar-checker.shared-BdkHj-7_.js";
+import { a as w, g as E } from "./ignored-words.client-BLRJJaxB.js";
+import { i as m } from "./scan-result.utils-COXQOHlq.js";
+const C = "[data-grammar-issue-id]", I = 250, T = 5;
 let l;
-function T() {
-  return l ??= w().then((d) => d.canManage).catch(() => (l = void 0, !1)), l;
+function L() {
+  return l ??= E().then((d) => d.canManage).catch(() => (l = void 0, !1)), l;
 }
-class L {
+class k {
   constructor(i) {
     this.destroy = () => {
       this.#i(), this.#t.view.dom.removeEventListener("mouseover", this.#r), this.#t.view.dom.removeEventListener("mouseout", this.#n), this.#t.off("update", this.#s), this.#t.off("destroy", this.destroy), window.removeEventListener("scroll", this.#s, !0), this.#e.remove();
@@ -41,7 +42,7 @@ class L {
   #o;
   #a;
   #d(i) {
-    return i instanceof Element ? i.closest(E) ?? void 0 : void 0;
+    return i instanceof Element ? i.closest(C) ?? void 0 : void 0;
   }
   #r;
   #n;
@@ -49,7 +50,7 @@ class L {
     clearTimeout(this.#a);
   }
   #l() {
-    this.#i(), this.#a = setTimeout(this.#s, C);
+    this.#i(), this.#a = setTimeout(this.#s, I);
   }
   #s;
   async #m(i) {
@@ -57,7 +58,7 @@ class L {
     if (!t || !s || t === this.#o && this.#e.style.display !== "none")
       return;
     this.#o = t;
-    const e = this.#t.isEditable && m(s) && await T();
+    const e = this.#t.isEditable && m(s) && await L();
     this.#o === t && (this.#h(t, e), this.#p(i));
   }
   #h(i, t) {
@@ -75,7 +76,7 @@ class L {
     n.textContent = s.message, e.appendChild(n);
     const o = document.createElement("div");
     Object.assign(o.style, { display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "10px" });
-    for (const a of s.suggestions.slice(0, I))
+    for (const a of s.suggestions.slice(0, T))
       o.appendChild(
         this.#c(a, !0, () => {
           f(this.#t, i, a), this.#s();
@@ -85,7 +86,7 @@ class L {
       this.#c("Ignore word", !1, async () => {
         this.#s();
         try {
-          await y(s.originalText);
+          await w(s.originalText);
         } catch {
           return;
         }
@@ -127,7 +128,7 @@ class L {
     this.#e.style.top = `${n}px`, this.#e.style.left = `${o}px`;
   }
 }
-class A extends p {
+class O extends p {
   getStyles() {
     return h`
       .umb-grammar-issue {
@@ -159,19 +160,22 @@ class A extends p {
       g.create({
         name: "wordsmithGrammarChecker",
         addStorage() {
-          return v();
+          return y();
         },
         addProseMirrorPlugins() {
-          return [x()];
+          return [v()];
         },
         onCreate() {
-          new L(this.editor);
+          new k(this.editor);
+        },
+        onUpdate() {
+          x(this.editor);
         }
       })
     ];
   }
 }
 export {
-  A as default
+  O as default
 };
-//# sourceMappingURL=grammar-checker.tiptap-api-C3xxzyN5.js.map
+//# sourceMappingURL=grammar-checker.tiptap-api-DAm0FX5c.js.map

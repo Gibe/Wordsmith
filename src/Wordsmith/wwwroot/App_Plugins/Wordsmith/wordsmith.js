@@ -1,12 +1,12 @@
-import { UMB_WORKSPACE_CONDITION_ALIAS as t } from "@umbraco-cms/backoffice/workspace";
-const a = [
+import { UMB_WORKSPACE_CONDITION_ALIAS as a } from "@umbraco-cms/backoffice/workspace";
+const i = [
   {
     name: "Wordsmith Entrypoint",
     alias: "Wordsmith.Entrypoint",
     type: "backofficeEntryPoint",
-    js: () => import("./entrypoint-B-G669XD.js")
+    js: () => import("./entrypoint-COsfqiLT.js")
   }
-], i = [
+], e = [
   {
     type: "section",
     name: "Wordsmith Section",
@@ -17,30 +17,42 @@ const a = [
       pathname: "wordsmith"
     }
   }
-], e = [
+], t = [
   {
-    name: "Wordsmith Dashboard",
-    alias: "Wordsmith.Dashboard",
-    type: "dashboard",
-    element: () => import("./dashboard.element-DwiVlv3Q.js"),
-    weight: -10,
-    meta: {
-      label: "Content Quality",
-      pathname: "wordsmith-dashboard"
-    },
-    conditions: [
-      {
-        alias: "Umb.Condition.SectionAlias",
-        match: "Wordsmith.Section"
-      }
-    ]
+    alias: "Umb.Condition.SectionAlias",
+    match: "Wordsmith.Section"
   }
 ], o = [
+  {
+    name: "Wordsmith Scan Dashboard",
+    alias: "Wordsmith.Dashboard",
+    type: "dashboard",
+    element: () => import("./dashboard.element-C4D7Eykg.js"),
+    weight: 20,
+    meta: {
+      label: "Scan",
+      pathname: "wordsmith-dashboard"
+    },
+    conditions: t
+  },
+  {
+    name: "Wordsmith Settings Dashboard",
+    alias: "Wordsmith.Dashboard.Settings",
+    type: "dashboard",
+    element: () => import("./settings-dashboard.element-COKkSuHT.js"),
+    weight: 10,
+    meta: {
+      label: "Settings",
+      pathname: "wordsmith-settings"
+    },
+    conditions: t
+  }
+], s = [
   {
     type: "workspaceView",
     name: "Wordsmith Workspace View",
     alias: "Wordsmith.WorkspaceView.NodeScan",
-    element: () => import("./grammar-checker-workspace-view.element-CdozSNBi.js"),
+    element: () => import("./grammar-checker-workspace-view.element-Da0BRsxN.js"),
     weight: 50,
     meta: {
       label: "Grammar",
@@ -49,16 +61,16 @@ const a = [
     },
     conditions: [
       {
-        alias: t,
+        alias: a,
         match: "Umb.Workspace.Document"
       }
     ]
   }
 ], m = [
-  ...a,
   ...i,
   ...e,
-  ...o
+  ...o,
+  ...s
 ];
 export {
   m as manifests

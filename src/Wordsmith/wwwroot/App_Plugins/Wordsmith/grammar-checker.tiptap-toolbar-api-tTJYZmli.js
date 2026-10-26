@@ -1,5 +1,5 @@
 import { UmbTiptapToolbarElementApiBase as e } from "@umbraco-cms/backoffice/tiptap";
-import { r } from "./grammar-checker.tiptap-runner-C5NotHtZ.js";
+import { r } from "./grammar-checker.tiptap-runner-CaBK_ky3.js";
 class m extends e {
   async execute(a) {
     await r(a);
@@ -14,4 +14,4 @@ class m extends e {
 export {
   m as default
 };
-//# sourceMappingURL=grammar-checker.tiptap-toolbar-api-CD7UZh4y.js.map
+//# sourceMappingURL=grammar-checker.tiptap-toolbar-api-tTJYZmli.js.map

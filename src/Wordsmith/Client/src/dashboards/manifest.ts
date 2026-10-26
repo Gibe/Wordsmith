@@ -1,19 +1,34 @@
+const wordsmithSection = [
+  {
+    alias: "Umb.Condition.SectionAlias",
+    match: "Wordsmith.Section",
+  },
+];
+
+// A section shows one tab for each dashboard registered against it, highest weight first.
 export const manifests: Array<UmbExtensionManifest> = [
   {
-    name: "Wordsmith Dashboard",
+    name: "Wordsmith Scan Dashboard",
     alias: "Wordsmith.Dashboard",
     type: "dashboard",
     element: () => import("./dashboard.element.js"),
-    weight: -10,
+    weight: 20,
     meta: {
-      label: "Content Quality",
+      label: "Scan",
       pathname: "wordsmith-dashboard",
     },
-    conditions: [
-      {
-        alias: "Umb.Condition.SectionAlias",
-        match: "Wordsmith.Section",
-      },
-    ],
+    conditions: wordsmithSection,
+  },
+  {
+    name: "Wordsmith Settings Dashboard",
+    alias: "Wordsmith.Dashboard.Settings",
+    type: "dashboard",
+    element: () => import("./settings-dashboard.element.js"),
+    weight: 10,
+    meta: {
+      label: "Settings",
+      pathname: "wordsmith-settings",
+    },
+    conditions: wordsmithSection,
   },
 ];

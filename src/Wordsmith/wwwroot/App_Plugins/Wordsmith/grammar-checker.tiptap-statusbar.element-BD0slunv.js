@@ -1,8 +1,9 @@
 import { html as o, nothing as l, css as C, property as k, state as i, customElement as I } from "@umbraco-cms/backoffice/external/lit";
 import { UmbLitElement as W } from "@umbraco-cms/backoffice/lit-element";
-import { f as $, e as x, h as M } from "./grammar-checker.shared-BHeYnxQ5.js";
-import { r as b } from "./grammar-checker.tiptap-runner-C5NotHtZ.js";
-import { g as E, a as T, i as G } from "./scan-result.utils-DZbSlHuU.js";
+import { f as $, e as x, h as M } from "./grammar-checker.shared-BdkHj-7_.js";
+import { r as b } from "./grammar-checker.tiptap-runner-CaBK_ky3.js";
+import { g as E, a as T } from "./ignored-words.client-BLRJJaxB.js";
+import { i as G } from "./scan-result.utils-COXQOHlq.js";
 var A = Object.defineProperty, O = Object.getOwnPropertyDescriptor, w = (e) => {
   throw TypeError(e);
 }, a = (e, t, r, u) => {
@@ -151,9 +152,9 @@ a([
 s = a([
   I("grammar-checker-tiptap-statusbar")
 ], s);
-const F = s;
+const N = s;
 export {
   s as GrammarCheckerTiptapStatusbarElement,
-  F as default
+  N as default
 };
-//# sourceMappingURL=grammar-checker.tiptap-statusbar.element-DMQIJQi_.js.map
+//# sourceMappingURL=grammar-checker.tiptap-statusbar.element-BD0slunv.js.map
