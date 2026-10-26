@@ -21,7 +21,7 @@ your editors hit publish.
 
 ## Installation
 
-Add the package to an existing Umbraco website (v17.7+) from NuGet:
+Add the package to an existing Umbraco website (v17.6+) from NuGet:
 
 ```
 dotnet add package Umbraco.Community.Wordsmith

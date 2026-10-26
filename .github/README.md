@@ -31,7 +31,7 @@ your editors hit publish.
 
 ## Installation
 
-Requires Umbraco CMS 17.7 or later.
+Requires Umbraco CMS 17.6 or later.
 
 ```
 dotnet add package Umbraco.Community.Wordsmith
