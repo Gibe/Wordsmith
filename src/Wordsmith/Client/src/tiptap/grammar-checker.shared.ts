@@ -1,7 +1,7 @@
 import type { Editor } from "@umbraco-cms/backoffice/tiptap";
 import type { GrammarIssue, EditorGrammarCheckResult } from "../services/grammar-checker.types.js";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 
 export type GrammarEditorStatus = "idle" | "checking" | "success" | "error";
 
@@ -56,9 +56,15 @@ export function createGrammarPlugin() {
           return DecorationSet.empty;
         }
 
-        const current = transaction.docChanged
-          ? decorationSet.map(transaction.mapping, transaction.doc)
-          : decorationSet;
+        let current = decorationSet;
+        if (transaction.docChanged) {
+          current = decorationSet.map(transaction.mapping, transaction.doc);
+
+          // An underline is a verdict on the text as it was when it was checked. Once the author edits
+          // that text the verdict is out of date - they may well have fixed it - so drop it rather than
+          // leave a mark on a word that is now right. A fresh check puts back whatever is still wrong.
+          current = current.remove(findDecorationsTouchedByEdit(current, transaction));
+        }
 
         if (meta?.type === "remove" && meta.ids?.length) {
           const ids = new Set(meta.ids);
@@ -76,6 +82,53 @@ export function createGrammarPlugin() {
       },
     },
   });
+}
+
+/**
+ * The underlines whose text an edit changed: a change inside or across the underlined text. Typing
+ * right at the edge of a word (a space after it, the start of the next word) leaves it alone.
+ */
+function findDecorationsTouchedByEdit(decorations: DecorationSet, transaction: Transaction): Array<Decoration> {
+  const touched = new Set<Decoration>();
+
+  transaction.mapping.maps.forEach((stepMap, index) => {
+    const laterSteps = transaction.mapping.slice(index + 1);
+
+    stepMap.forEach((_oldStart: number, _oldEnd: number, newStart: number, newEnd: number) => {
+      // Ranges are in the document as it was after this step: bring them to the final document, which
+      // is what the (already mapped) decorations are in.
+      const from = laterSteps.map(newStart, -1);
+      const to = laterSteps.map(newEnd, 1);
+
+      for (const decoration of decorations.find(from, to)) {
+        const isInsertion = from === to;
+        const overlaps = isInsertion
+          ? decoration.from < from && from < decoration.to
+          : decoration.from < to && decoration.to > from;
+
+        if (overlaps) {
+          touched.add(decoration);
+        }
+      }
+    });
+  });
+
+  return [...touched];
+}
+
+/**
+ * Forgets the stored issues whose underline an edit has removed, so the status bar's count and the
+ * hover popover agree with what is actually underlined. Call after the document changes.
+ */
+export function pruneEditedIssues(editor: Editor) {
+  const storage = ensureGrammarStorage(editor);
+  const remaining = storage.issues.filter((issue) => getIssueRange(editor, issue.id) !== undefined);
+
+  if (remaining.length !== storage.issues.length) {
+    storage.issues = remaining;
+    // Nudge the status bar, which reads the storage on every transaction.
+    triggerGrammarRefresh(editor);
+  }
 }
 
 export function ensureGrammarStorage(editor: Editor): GrammarEditorStorage {
