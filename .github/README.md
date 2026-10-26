@@ -65,7 +65,9 @@ Wordsmith simply runs spelling-only; nothing breaks.
   "Wordsmith": {
     "Grammar": {
       "ProfileAlias": "wordsmith-grammar-check",
-      "ScanRequestIntervalMs": 1000
+      "ScanRequestIntervalMs": 1000,
+      "ScanMaxConcurrency": 4,
+      "ScanRequestTimeoutSeconds": 120
     }
   }
 }
@@ -73,9 +75,18 @@ Wordsmith simply runs spelling-only; nothing breaks.
 
 - `ProfileAlias`: the Umbraco.AI Profile alias Wordsmith requests. Change this if you want to point
   Wordsmith at a different Profile than its default.
-- `ScanRequestIntervalMs`: minimum delay between grammar-provider calls during a full-site scan, to
-  stay comfortably under whatever rate limit your Connection is subject to. Doesn't affect the
-  interactive in-editor check.
+- `ScanRequestIntervalMs`: minimum delay between the *start* of one grammar-provider call and the next during
+  a full-site scan, to stay comfortably under whatever rate limit your Connection is subject to.
+- `ScanMaxConcurrency`: how many grammar-provider calls a scan may have in flight at once (default 4). A scan
+  makes one call per text field and an AI call can take many seconds, so running a few at once is much faster
+  than one after another. Set it to `1` to run them strictly one at a time, or lower it if your provider's
+  rate limit is tight.
+- `ScanRequestTimeoutSeconds`: how long a scan waits for one provider call before giving up on that field
+  (default 120; `0` waits indefinitely). It's a backstop for a request that has hung, not a speed limit, so
+  keep it generous: AI providers can take a minute or more when busy. A field that times out is listed as a
+  warning in the report and still gets its spelling check.
+
+While a site scan runs, the Wordsmith dashboard shows how many text fields have been checked.
 
 ### Style guide (optional)
 

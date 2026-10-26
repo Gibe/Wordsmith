@@ -1,7 +1,7 @@
 import { LitElement as C, nothing as c, html as a, css as I, state as p, customElement as E } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin as A } from "@umbraco-cms/backoffice/element-api";
 import { UMB_DOCUMENT_WORKSPACE_CONTEXT as T } from "@umbraco-cms/backoffice/document";
-import { b as W } from "./grammar-checker.client-Ds08366q.js";
+import { c as W } from "./grammar-checker.client-CbvyylW0.js";
 import { g as O, a as L, w as M, i as K } from "./scan-result.utils-DZbSlHuU.js";
 var P = Object.defineProperty, N = Object.getOwnPropertyDescriptor, x = (e) => {
   throw TypeError(e);
@@ -9,7 +9,7 @@ var P = Object.defineProperty, N = Object.getOwnPropertyDescriptor, x = (e) => {
   for (var o = d > 1 ? void 0 : d ? N(s, t) : s, u = e.length - 1, g; u >= 0; u--)
     (g = e[u]) && (o = (d ? g(s, t, o) : g(o)) || o);
   return d && o && P(s, t, o), o;
-}, v = (e, s, t) => s.has(e) || x("Cannot " + t), b = (e, s, t) => (v(e, s, "read from private field"), t ? t.call(e) : s.get(e)), h = (e, s, t) => s.has(e) ? x("Cannot add the same private member more than once") : s instanceof WeakSet ? s.add(e) : s.set(e, t), n = (e, s, t) => (v(e, s, "access private method"), t), m, _, r, w, y, $, f, k, S;
+}, v = (e, s, t) => s.has(e) || x("Cannot " + t), w = (e, s, t) => (v(e, s, "read from private field"), t ? t.call(e) : s.get(e)), h = (e, s, t) => s.has(e) ? x("Cannot add the same private member more than once") : s instanceof WeakSet ? s.add(e) : s.set(e, t), n = (e, s, t) => (v(e, s, "access private method"), t), m, _, r, b, y, $, f, k, S;
 const G = 2, z = `wordsmith:scan-node:v${G}:`;
 let i = class extends A(C) {
   constructor() {
@@ -53,7 +53,7 @@ let i = class extends A(C) {
           color="default"
           state=${this._isLoading ? "waiting" : void 0}
           ?disabled=${this._isLoading || !this._contentKey}
-          @click=${b(this, m)}
+          @click=${w(this, m)}
         >
           Scan this page
         </uui-button>
@@ -75,12 +75,12 @@ let i = class extends A(C) {
 m = /* @__PURE__ */ new WeakMap();
 _ = /* @__PURE__ */ new WeakMap();
 r = /* @__PURE__ */ new WeakSet();
-w = function(e) {
+b = function(e) {
   return this._canManageIgnoredWords && K(e) ? a`<uui-button
           compact
           look="outline"
           label=${`Ignore the word ${e.originalText} everywhere`}
-          @click=${() => b(this, _).call(this, e.originalText)}
+          @click=${() => w(this, _).call(this, e.originalText)}
         >Ignore word</uui-button>` : c;
 };
 y = function() {
@@ -134,7 +134,7 @@ S = function(e) {
                 <p class="issue-message">${s.message}</p>
                 ${s.originalText ? a`<p class="issue-snippet">Flagged: <span class="issue-flagged-text">${s.originalText}</span></p>` : c}
                 <p class="issue-suggestion">Suggestion: <span class="issue-suggested-text">${s.suggestions[0] ?? "No suggestion provided"}</span></p>
-                ${n(this, r, w).call(this, s)}
+                ${n(this, r, b).call(this, s)}
               </div>
             `
   )}
@@ -337,4 +337,4 @@ export {
   i as GrammarCheckerWorkspaceViewElement,
   B as default
 };
-//# sourceMappingURL=grammar-checker-workspace-view.element-bbhI1OyZ.js.map
+//# sourceMappingURL=grammar-checker-workspace-view.element-CdozSNBi.js.map

@@ -75,6 +75,16 @@ export interface GrammarStatus {
 }
 
 /**
+ * Shape of `GET wordsmith/api/v1/scan-progress/{scanId}`: how far a running site scan has got.
+ * `unknown` means this server has no record of that scan (it is not running here, or finished long ago).
+ */
+export interface ScanProgress {
+  state: "unknown" | "starting" | "running" | "complete";
+  completed: number;
+  total: number;
+}
+
+/**
  * Shape of `GET wordsmith/api/v1/ignored-words` (and of the POST/DELETE responses): the site-wide
  * spelling ignore list, plus whether the current user is an administrator and so may change it.
  */

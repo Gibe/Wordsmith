@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Routing;
 using Umbraco.Cms.Core.Services;
 using Wordsmith.Models;
+using Wordsmith.Options;
 using Wordsmith.Services.Grammar;
 using Wordsmith.Services.Spelling;
 
@@ -27,6 +29,7 @@ public class ContentScanService : IContentScanService
     private readonly IIgnoredWordStore _ignoredWordStore;
     private readonly IGrammarCheckClient _grammarCheckClient;
     private readonly IGrammarScanRateLimiter _rateLimiter;
+    private readonly IOptions<GrammarOptions> _options;
     private readonly IPublishedUrlProvider _publishedUrlProvider;
     private readonly ILogger<ContentScanService> _logger;
 
@@ -37,6 +40,7 @@ public class ContentScanService : IContentScanService
         IIgnoredWordStore ignoredWordStore,
         IGrammarCheckClient grammarCheckClient,
         IGrammarScanRateLimiter rateLimiter,
+        IOptions<GrammarOptions> options,
         IPublishedUrlProvider publishedUrlProvider,
         ILogger<ContentScanService> logger)
     {
@@ -46,11 +50,12 @@ public class ContentScanService : IContentScanService
         _ignoredWordStore = ignoredWordStore;
         _grammarCheckClient = grammarCheckClient;
         _rateLimiter = rateLimiter;
+        _options = options;
         _publishedUrlProvider = publishedUrlProvider;
         _logger = logger;
     }
 
-    public async Task<ScanResultDto> ScanAsync(CancellationToken cancellationToken = default)
+    public async Task<ScanResultDto> ScanAsync(IProgress<ScanProgress>? progress = null, CancellationToken cancellationToken = default)
     {
         List<IContent> nodes = [];
         foreach (IContent root in _contentService.GetRootContent())
@@ -58,7 +63,7 @@ public class ContentScanService : IContentScanService
             nodes.AddRange(Traverse(root));
         }
 
-        return await ScanNodesAsync(nodes, cancellationToken);
+        return await ScanNodesAsync(nodes, progress, cancellationToken);
     }
 
     public async Task<ScanResultDto> ScanNodeAsync(Guid contentKey, CancellationToken cancellationToken = default)
@@ -76,80 +81,74 @@ public class ContentScanService : IContentScanService
             };
         }
 
-        return await ScanNodesAsync([node], cancellationToken);
+        return await ScanNodesAsync([node], progress: null, cancellationToken);
     }
 
-    private async Task<ScanResultDto> ScanNodesAsync(IEnumerable<IContent> nodes, CancellationToken cancellationToken)
+    private async Task<ScanResultDto> ScanNodesAsync(
+        IEnumerable<IContent> nodes,
+        IProgress<ScanProgress>? progress,
+        CancellationToken cancellationToken)
     {
-        List<string> warnings = [];
-        List<PageScanResultDto> pages = [];
-        int totalNodesScanned = 0;
-        int totalPropertiesChecked = 0;
-        int totalIssues = 0;
-
+        // 1. Collect every text field to check. Spelling is in-process and instant, so it runs here.
+        List<NodeScan> nodeScans = [];
         foreach (IContent node in nodes)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            totalNodesScanned++;
 
-            List<GrammarIssueDto> pageIssues = [];
+            NodeScan nodeScan = new(node);
             foreach (IProperty property in node.Properties)
             {
                 foreach (ExtractedTextProperty extracted in _textPropertyExtractor.ExtractAll(property))
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    totalPropertiesChecked++;
-                    string textToCheck = TrimToMaxLength(extracted.PlainText);
 
-                    // Spelling: always run, synchronous, never blocks a scan on its own.
-                    try
-                    {
-                        IEnumerable<SpellingIssue> spellingIssues = _spellCheckService.Check(textToCheck, null);
-                        pageIssues.AddRange(spellingIssues.Select(issue => MapSpellingIssue(issue, extracted.PropertyPath)));
-                    }
-                    catch (Exception exception)
-                    {
-                        _logger.LogWarning(
-                            exception,
-                            "Spell check failed for {PropertyPath} on node {NodeId}.",
-                            extracted.PropertyPath,
-                            node.Id);
-                        warnings.Add($"Skipped spell check for {node.Name} ({node.Id})/{extracted.PropertyPath}: {exception.Message}");
-                    }
-
-                    // Grammar: degrades gracefully (warning, spelling-only) if Umbraco.AI has no
-                    // Connection/Profile configured for the checked alias.
-                    try
-                    {
-                        // Throttle calls so a scan with many properties doesn't exceed whatever
-                        // rate limit the admin's configured Connection is subject to.
-                        await _rateLimiter.WaitAsync(cancellationToken);
-
-                        IReadOnlyList<GrammarIssueDto> grammarIssues =
-                            await _grammarCheckClient.CheckAsync(textToCheck, "en", cancellationToken);
-                        pageIssues.AddRange(IgnoredWordFilter.RemoveIgnoredSpelling(grammarIssues, _ignoredWordStore));
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        throw;
-                    }
-                    catch (Exception exception)
-                    {
-                        _logger.LogWarning(
-                            exception,
-                            "Grammar check failed for {PropertyPath} on node {NodeId}.",
-                            extracted.PropertyPath,
-                            node.Id);
-                        warnings.Add($"Skipped grammar check for {node.Name} ({node.Id})/{extracted.PropertyPath}: {exception.Message}");
-                    }
+                    FieldScan field = new(node, extracted, TrimToMaxLength(extracted.PlainText));
+                    RunSpellCheck(field);
+                    nodeScan.Fields.Add(field);
                 }
             }
 
+            nodeScans.Add(nodeScan);
+        }
+
+        // 2. Grammar is one slow AI call per field, so run several at once rather than one after another.
+        //    Each call still waits its turn at the rate limiter, which spaces out how fast calls start.
+        List<FieldScan> fields = nodeScans.SelectMany(nodeScan => nodeScan.Fields).ToList();
+        progress?.Report(new ScanProgress(0, fields.Count));
+
+        GrammarOptions options = _options.Value;
+        int completed = 0;
+        await Parallel.ForEachAsync(
+            fields,
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = Math.Max(1, options.ScanMaxConcurrency),
+                CancellationToken = cancellationToken
+            },
+            async (field, token) =>
+            {
+                await RunGrammarCheckAsync(field, options, token);
+                progress?.Report(new ScanProgress(Interlocked.Increment(ref completed), fields.Count));
+            });
+
+        // 3. Put the results back together in content order, whatever order the checks finished in.
+        List<string> warnings = [];
+        List<PageScanResultDto> pages = [];
+        int totalIssues = 0;
+
+        foreach (NodeScan nodeScan in nodeScans)
+        {
+            warnings.AddRange(nodeScan.Fields.SelectMany(field => field.Warnings));
+
+            List<GrammarIssueDto> pageIssues = nodeScan.Fields
+                .SelectMany(field => field.SpellingIssues.Concat(field.GrammarIssues))
+                .ToList();
             if (pageIssues.Count == 0)
             {
                 continue;
             }
 
+            IContent node = nodeScan.Node;
             List<GrammarIssueDto> deduplicatedIssues = GrammarIssueDeduplicator.Deduplicate(pageIssues);
             totalIssues += deduplicatedIssues.Count;
             pages.Add(new PageScanResultDto
@@ -170,11 +169,102 @@ public class ContentScanService : IContentScanService
                 .ThenBy(page => page.Name, StringComparer.OrdinalIgnoreCase)
                 .ToArray(),
             Warnings = warnings.Distinct(StringComparer.Ordinal).ToArray(),
-            NodesScanned = totalNodesScanned,
-            PropertiesChecked = totalPropertiesChecked,
+            NodesScanned = nodeScans.Count,
+            PropertiesChecked = fields.Count,
             TotalIssues = totalIssues,
             ScannedUtc = DateTime.UtcNow
         };
+    }
+
+    /// <summary>Spelling: always runs, synchronous, never blocks a scan on its own.</summary>
+    private void RunSpellCheck(FieldScan field)
+    {
+        try
+        {
+            field.SpellingIssues.AddRange(
+                _spellCheckService
+                    .Check(field.Text, null)
+                    .Select(issue => MapSpellingIssue(issue, field.Extracted.PropertyPath)));
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "Spell check failed for {PropertyPath} on node {NodeId}.",
+                field.Extracted.PropertyPath,
+                field.Node.Id);
+            field.Warnings.Add($"Skipped spell check for {field.Label}: {exception.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Grammar: degrades gracefully (a warning, and the field keeps its spelling result) if Umbraco.AI
+    /// has no Connection/Profile configured, the provider errors, or it doesn't answer in time. Only
+    /// the caller cancelling the whole scan is allowed to stop it.
+    /// </summary>
+    private async Task RunGrammarCheckAsync(FieldScan field, GrammarOptions options, CancellationToken cancellationToken)
+    {
+        // Throttle call starts so a scan with many fields doesn't exceed whatever rate limit the admin's
+        // configured Connection is subject to. Waiting here doesn't count against the call's timeout.
+        await _rateLimiter.WaitAsync(cancellationToken);
+
+        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        if (options.ScanRequestTimeoutSeconds > 0)
+        {
+            timeout.CancelAfter(TimeSpan.FromSeconds(options.ScanRequestTimeoutSeconds));
+        }
+
+        try
+        {
+            IReadOnlyList<GrammarIssueDto> grammarIssues =
+                await _grammarCheckClient.CheckAsync(field.Text, "en", timeout.Token);
+            field.GrammarIssues.AddRange(IgnoredWordFilter.RemoveIgnoredSpelling(grammarIssues, _ignoredWordStore));
+        }
+        catch (Exception exception)
+        {
+            // The scan itself was cancelled (e.g. the browser went away): stop, don't warn.
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // A provider's HTTP client may wrap our timeout in its own exception type, so judge by the
+            // timeout token rather than by the exception.
+            bool timedOut = timeout.IsCancellationRequested;
+            _logger.LogWarning(
+                exception,
+                timedOut
+                    ? "Grammar check timed out for {PropertyPath} on node {NodeId}."
+                    : "Grammar check failed for {PropertyPath} on node {NodeId}.",
+                field.Extracted.PropertyPath,
+                field.Node.Id);
+
+            field.Warnings.Add(timedOut
+                ? $"Skipped grammar check for {field.Label}: no response from the AI provider within {options.ScanRequestTimeoutSeconds} seconds. If your provider is slow, raise Wordsmith:Grammar:ScanRequestTimeoutSeconds."
+                : $"Skipped grammar check for {field.Label}: {exception.Message}");
+        }
+    }
+
+    private sealed class NodeScan(IContent node)
+    {
+        public IContent Node { get; } = node;
+
+        public List<FieldScan> Fields { get; } = [];
+    }
+
+    /// <summary>One text field being scanned, and what each check found for it.</summary>
+    private sealed class FieldScan(IContent node, ExtractedTextProperty extracted, string text)
+    {
+        public IContent Node { get; } = node;
+
+        public ExtractedTextProperty Extracted { get; } = extracted;
+
+        public string Text { get; } = text;
+
+        public string Label => $"{Node.Name} ({Node.Id})/{Extracted.PropertyPath}";
+
+        public List<GrammarIssueDto> SpellingIssues { get; } = [];
+
+        public List<GrammarIssueDto> GrammarIssues { get; } = [];
+
+        public List<string> Warnings { get; } = [];
     }
 
     /// <summary>

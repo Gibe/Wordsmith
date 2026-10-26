@@ -34,6 +34,7 @@ namespace Wordsmith.Composers
                 .Bind(builder.Config.GetSection(GrammarOptions.SectionName));
 
             builder.Services.AddSingleton<IIgnoredWordStore, IgnoredWordStore>();
+            builder.Services.AddSingleton<IScanProgressTracker, ScanProgressTracker>();
             builder.Services.AddSingleton<ISpellCheckService, HunspellSpellCheckService>();
 
             // Grammar/style checking goes through Umbraco.AI - provider/model/credentials are an

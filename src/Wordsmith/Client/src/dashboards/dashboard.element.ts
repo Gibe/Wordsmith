@@ -12,6 +12,7 @@ import type {
   GrammarStatus,
   IgnoredWords,
   PageScanResult,
+  ScanProgress,
   ScanReportSummary,
   ScanResult,
 } from "../services/grammar-checker.types.js";
@@ -20,10 +21,12 @@ import {
   getGrammarStatus,
   getReport,
   listReports,
+  getScanProgress,
   scanSite,
 } from "../services/grammar-checker.client.js";
 import { addIgnoredWord, getIgnoredWords, removeIgnoredWord } from "../services/ignored-words.client.js";
 import { isIgnorableIssue, withoutIgnoredWord } from "../services/scan-result.utils.js";
+import { describeScanProgress, newScanId } from "../services/scan-progress.js";
 
 @customElement("wordsmith-dashboard")
 export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
@@ -41,6 +44,12 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
 
   @state()
   private _isLoading = false;
+
+  @state()
+  private _scanProgress?: ScanProgress;
+
+  @state()
+  private _scanElapsedSeconds = 0;
 
   @state()
   private _isHistoryLoading = false;
@@ -209,18 +218,52 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
     buttonElement.state = "waiting";
     this._isLoading = true;
     this._error = undefined;
+    this._scanProgress = undefined;
+    this._scanElapsedSeconds = 0;
+
+    // The scan is one long request, so follow it with a second, short request once a second.
+    const scanId = newScanId();
+    const startedAt = Date.now();
+    let polling = false;
+    const pollTimer = setInterval(async () => {
+      this._scanElapsedSeconds = Math.round((Date.now() - startedAt) / 1000);
+      if (polling) {
+        return;
+      }
+
+      polling = true;
+      try {
+        this._scanProgress = await getScanProgress(scanId);
+      } catch {
+        // Progress is a nicety: if a poll fails the scan carries on and the general message stays.
+      } finally {
+        polling = false;
+      }
+    }, 1000);
 
     try {
-      this._result = await scanSite();
+      this._result = await scanSite(scanId);
       await this.#loadHistory(false);
       buttonElement.state = "success";
     } catch (error) {
       this._error = error instanceof Error ? error.message : "The scan failed.";
       buttonElement.state = "failed";
     } finally {
+      clearInterval(pollTimer);
       this._isLoading = false;
     }
   };
+
+  #renderScanProgress() {
+    const { message, percent } = describeScanProgress(this._scanProgress, this._scanElapsedSeconds);
+
+    return html`
+      <div class="scan-progress" role="status" aria-live="polite">
+        <p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>${message}</span></p>
+        ${percent !== undefined ? html`<uui-progress-bar .progress=${percent}></uui-progress-bar>` : nothing}
+      </div>
+    `;
+  }
 
   #onClickOpenReport = async (event: Event, reportId: string) => {
     const buttonElement = event.currentTarget as HTMLElement & { state?: string };
@@ -476,7 +519,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
                 Export report
               </uui-button>
             </div>
-            ${this._isLoading ? html`<p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Scanning content and saving report...</span></p>` : nothing}
+            ${this._isLoading ? this.#renderScanProgress() : nothing}
             ${this._error ? html`<p class="error-message">${this._error}</p>` : nothing}
             ${this.#renderSummary()}
           </uui-box>
@@ -630,6 +673,11 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
         color: #53606c;
         font-size: 13px;
         margin-bottom: 16px;
+      }
+
+      .scan-progress uui-progress-bar {
+        margin-top: 8px;
+        max-width: 480px;
       }
 
       .ignored-word-form {

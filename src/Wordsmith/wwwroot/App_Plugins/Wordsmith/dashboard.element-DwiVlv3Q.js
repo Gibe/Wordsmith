@@ -1,48 +1,78 @@
-import { LitElement as N, nothing as p, html as t, css as G, state as l, customElement as U } from "@umbraco-cms/backoffice/external/lit";
-import { UmbElementMixin as j } from "@umbraco-cms/backoffice/element-api";
-import { s as V, g as E, e as B, l as F, a as q } from "./grammar-checker.client-Ds08366q.js";
-import { a as k, w as I, g as J, r as K, i as Q } from "./scan-result.utils-DZbSlHuU.js";
-var X = Object.defineProperty, Y = Object.getOwnPropertyDescriptor, W = (e) => {
+import { LitElement as N, nothing as p, html as r, css as G, state as c, customElement as j } from "@umbraco-cms/backoffice/external/lit";
+import { UmbElementMixin as V } from "@umbraco-cms/backoffice/element-api";
+import { g as B, s as F, a as E, e as q, l as J, b as K } from "./grammar-checker.client-CbvyylW0.js";
+import { a as k, w as I, g as Q, r as X, i as Y } from "./scan-result.utils-DZbSlHuU.js";
+const Z = 5;
+function ee(e, s = 0) {
+  const t = s >= Z ? ` (${s}s)` : "";
+  if (e?.state === "running" && e.total > 0) {
+    const { completed: l, total: a } = e, u = Math.min(100, Math.round(l / a * 100));
+    return l >= a ? { message: `Checked all ${a} text field${a === 1 ? "" : "s"} - saving the report...${t}`, percent: 100 } : { message: `Checking ${l} of ${a} text field${a === 1 ? "" : "s"}...${t}`, percent: u };
+  }
+  return e?.state === "complete" ? { message: `Saving the report...${t}`, percent: 100 } : { message: `Scanning content and saving report...${t}` };
+}
+function se() {
+  if (typeof crypto < "u" && typeof crypto.randomUUID == "function")
+    return crypto.randomUUID();
+  const e = new Uint8Array(16);
+  crypto.getRandomValues(e), e[6] = e[6] & 15 | 64, e[8] = e[8] & 63 | 128;
+  const s = Array.from(e, (t) => t.toString(16).padStart(2, "0")).join("");
+  return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`;
+}
+var te = Object.defineProperty, re = Object.getOwnPropertyDescriptor, S = (e) => {
   throw TypeError(e);
-}, n = (e, s, r, c) => {
-  for (var d = c > 1 ? void 0 : c ? Y(s, r) : s, y = e.length - 1, _; y >= 0; y--)
-    (_ = e[y]) && (d = (c ? _(s, r, d) : _(d)) || d);
-  return c && d && X(s, r, d), d;
-}, S = (e, s, r) => s.has(e) || W("Cannot " + r), u = (e, s, r) => (S(e, s, "read from private field"), r ? r.call(e) : s.get(e)), g = (e, s, r) => s.has(e) ? W("Cannot add the same private member more than once") : s instanceof WeakSet ? s.add(e) : s.set(e, r), i = (e, s, r) => (S(e, s, "access private method"), r), a, C, h, v, m, L, T, x, A, b, w, f, R, z, P, H, M, O, D, $;
-let o = class extends j(N) {
+}, d = (e, s, t, l) => {
+  for (var a = l > 1 ? void 0 : l ? re(s, t) : s, u = e.length - 1, h; u >= 0; u--)
+    (h = e[u]) && (a = (l ? h(s, t, a) : h(a)) || a);
+  return l && a && te(s, t, a), a;
+}, W = (e, s, t) => s.has(e) || S("Cannot " + t), g = (e, s, t) => (W(e, s, "read from private field"), t ? t.call(e) : s.get(e)), m = (e, s, t) => s.has(e) ? S("Cannot add the same private member more than once") : s instanceof WeakSet ? s.add(e) : s.set(e, t), o = (e, s, t) => (W(e, s, "access private method"), t), i, C, f, v, y, L, A, x, P, b, T, $, _, R, z, D, M, U, H, O, w;
+let n = class extends V(N) {
   constructor() {
-    super(...arguments), g(this, a), this._history = [], this._isLoading = !1, this._isHistoryLoading = !1, this._isExporting = !1, this._ignoredWords = { words: [], canManage: !1 }, this._ignoredWordInput = "", g(this, v, (e) => i(this, a, h).call(this, () => k(e), () => {
+    super(...arguments), m(this, i), this._history = [], this._isLoading = !1, this._scanElapsedSeconds = 0, this._isHistoryLoading = !1, this._isExporting = !1, this._ignoredWords = { words: [], canManage: !1 }, this._ignoredWordInput = "", m(this, v, (e) => o(this, i, f).call(this, () => k(e), () => {
       this._result && (this._result = I(this._result, e));
-    })), g(this, m, () => {
+    })), m(this, y, () => {
       const e = this._ignoredWordInput.trim();
       if (e)
-        return i(this, a, h).call(this, () => k(e), () => {
+        return o(this, i, f).call(this, () => k(e), () => {
           this._ignoredWordInput = "", this._result && (this._result = I(this._result, e));
         });
-    }), g(this, b, async (e) => {
+    }), m(this, b, async (e) => {
       const s = e.currentTarget;
-      s.state = "waiting", this._isLoading = !0, this._error = void 0;
+      s.state = "waiting", this._isLoading = !0, this._error = void 0, this._scanProgress = void 0, this._scanElapsedSeconds = 0;
+      const t = se(), l = Date.now();
+      let a = !1;
+      const u = setInterval(async () => {
+        if (this._scanElapsedSeconds = Math.round((Date.now() - l) / 1e3), !a) {
+          a = !0;
+          try {
+            this._scanProgress = await B(t);
+          } catch {
+          } finally {
+            a = !1;
+          }
+        }
+      }, 1e3);
       try {
-        this._result = await V(), await i(this, a, x).call(this, !1), s.state = "success";
-      } catch (r) {
-        this._error = r instanceof Error ? r.message : "The scan failed.", s.state = "failed";
+        this._result = await F(t), await o(this, i, x).call(this, !1), s.state = "success";
+      } catch (h) {
+        this._error = h instanceof Error ? h.message : "The scan failed.", s.state = "failed";
       } finally {
-        this._isLoading = !1;
+        clearInterval(u), this._isLoading = !1;
       }
-    }), g(this, w, async (e, s) => {
-      const r = e.currentTarget;
-      r.state = "waiting", this._error = void 0;
+    }), m(this, $, async (e, s) => {
+      const t = e.currentTarget;
+      t.state = "waiting", this._error = void 0;
       try {
-        this._result = await E(s), r.state = void 0, await this.updateComplete, this.shadowRoot?.getElementById("site-scan")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      } catch (c) {
-        this._error = c instanceof Error ? c.message : "The report could not be opened.", r.state = "failed";
+        this._result = await E(s), t.state = void 0, await this.updateComplete, this.shadowRoot?.getElementById("site-scan")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (l) {
+        this._error = l instanceof Error ? l.message : "The report could not be opened.", t.state = "failed";
       }
-    }), g(this, f, async (e) => {
+    }), m(this, _, async (e) => {
       if (e) {
         this._error = void 0, this._isExporting = !0;
         try {
-          const { blob: s, fileName: r } = await B(e), c = URL.createObjectURL(s), d = document.createElement("a");
-          d.href = c, d.download = r, d.click(), URL.revokeObjectURL(c);
+          const { blob: s, fileName: t } = await q(e), l = URL.createObjectURL(s), a = document.createElement("a");
+          a.href = l, a.download = t, a.click(), URL.revokeObjectURL(l);
         } catch (s) {
           this._error = s instanceof Error ? s.message : "The report export failed.";
         } finally {
@@ -52,17 +82,17 @@ let o = class extends j(N) {
     });
   }
   connectedCallback() {
-    super.connectedCallback(), i(this, a, x).call(this, !0), i(this, a, A).call(this), i(this, a, C).call(this);
+    super.connectedCallback(), o(this, i, x).call(this, !0), o(this, i, P).call(this), o(this, i, C).call(this);
   }
   render() {
-    return t`
+    return r`
       <div class="layout">
         <aside class="layout-sidebar">
-          ${i(this, a, M).call(this)}
+          ${o(this, i, U).call(this)}
         </aside>
 
         <div class="layout-main">
-          ${i(this, a, R).call(this)}
+          ${o(this, i, R).call(this)}
 
           <uui-box id="site-scan" headline="Site Content Scan">
             <div slot="header">Spelling (Hunspell) and grammar/style (Umbraco.AI) review, with saved reporting</div>
@@ -77,7 +107,7 @@ let o = class extends j(N) {
                 look="primary"
                 state=${this._isLoading ? "waiting" : void 0}
                 ?disabled=${this._isLoading}
-                @click=${u(this, b)}
+                @click=${g(this, b)}
               >
                 Scan Site
               </uui-button>
@@ -85,74 +115,74 @@ let o = class extends j(N) {
                 label="Export report"
                 look="secondary"
                 ?disabled=${!this._result?.reportId || this._isExporting}
-                @click=${() => u(this, f).call(this, this._result?.reportId)}>
+                @click=${() => g(this, _).call(this, this._result?.reportId)}>
                 Export report
               </uui-button>
             </div>
-            ${this._isLoading ? t`<p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Scanning content and saving report...</span></p>` : p}
-            ${this._error ? t`<p class="error-message">${this._error}</p>` : p}
-            ${i(this, a, z).call(this)}
+            ${this._isLoading ? o(this, i, T).call(this) : p}
+            ${this._error ? r`<p class="error-message">${this._error}</p>` : p}
+            ${o(this, i, z).call(this)}
           </uui-box>
 
-          ${i(this, a, L).call(this)}
-          ${i(this, a, H).call(this)}
-          ${i(this, a, P).call(this)}
-          ${this._result?.pages.map((e) => i(this, a, O).call(this, e))}
+          ${o(this, i, L).call(this)}
+          ${o(this, i, M).call(this)}
+          ${o(this, i, D).call(this)}
+          ${this._result?.pages.map((e) => o(this, i, H).call(this, e))}
         </div>
       </div>
     `;
   }
 };
-a = /* @__PURE__ */ new WeakSet();
+i = /* @__PURE__ */ new WeakSet();
 C = async function() {
   try {
-    this._ignoredWords = await J();
+    this._ignoredWords = await Q();
   } catch (e) {
     this._ignoredWordsError = e instanceof Error ? e.message : "The ignored words could not be loaded.";
   }
 };
-h = async function(e, s) {
+f = async function(e, s) {
   this._ignoredWordsError = void 0;
   try {
     this._ignoredWords = await e(), s?.();
-  } catch (r) {
-    this._ignoredWordsError = r instanceof Error ? r.message : "The ignore list could not be updated.";
+  } catch (t) {
+    this._ignoredWordsError = t instanceof Error ? t.message : "The ignore list could not be updated.";
   }
 };
 v = /* @__PURE__ */ new WeakMap();
-m = /* @__PURE__ */ new WeakMap();
+y = /* @__PURE__ */ new WeakMap();
 L = function() {
   const { words: e, canManage: s } = this._ignoredWords;
-  return t`
+  return r`
       <uui-box headline="Ignored Words">
         <div slot="header">Words the spell checker never flags - brand names, people, products, jargon</div>
-        ${this._ignoredWordsError ? t`<p class="error-message">${this._ignoredWordsError}</p>` : p}
-        ${s ? t`
+        ${this._ignoredWordsError ? r`<p class="error-message">${this._ignoredWordsError}</p>` : p}
+        ${s ? r`
               <div class="ignored-word-form">
                 <uui-input
                   label="Word to ignore"
                   placeholder="Add a word..."
                   .value=${this._ignoredWordInput}
-                  @input=${(r) => this._ignoredWordInput = r.target.value}
-                  @keydown=${(r) => r.key === "Enter" && u(this, m).call(this)}
+                  @input=${(t) => this._ignoredWordInput = t.target.value}
+                  @keydown=${(t) => t.key === "Enter" && g(this, y).call(this)}
                 ></uui-input>
-                <uui-button label="Add word" look="secondary" ?disabled=${!this._ignoredWordInput.trim()} @click=${u(this, m)}>
+                <uui-button label="Add word" look="secondary" ?disabled=${!this._ignoredWordInput.trim()} @click=${g(this, y)}>
                   Add
                 </uui-button>
               </div>
-            ` : t`<p class="status-message">Only administrators can change the ignore list.</p>`}
-        ${e.length === 0 ? t`<p class="status-message">No words are being ignored.</p>` : t`
+            ` : r`<p class="status-message">Only administrators can change the ignore list.</p>`}
+        ${e.length === 0 ? r`<p class="status-message">No words are being ignored.</p>` : r`
               <ul class="ignored-word-list">
                 ${e.map(
-    (r) => t`
+    (t) => r`
                     <li>
-                      <span>${r}</span>
-                      ${s ? t`<button
+                      <span>${t}</span>
+                      ${s ? r`<button
                             type="button"
                             class="ignored-word-remove"
-                            title=${`Stop ignoring "${r}"`}
-                            aria-label=${`Stop ignoring ${r}`}
-                            @click=${() => i(this, a, h).call(this, () => K(r))}
+                            title=${`Stop ignoring "${t}"`}
+                            aria-label=${`Stop ignoring ${t}`}
+                            @click=${() => o(this, i, f).call(this, () => X(t))}
                           ><uui-icon name="icon-wrong"></uui-icon></button>` : p}
                     </li>
                   `
@@ -162,40 +192,49 @@ L = function() {
       </uui-box>
     `;
 };
-T = function(e) {
-  return this._ignoredWords.canManage && Q(e) ? t`<uui-button
+A = function(e) {
+  return this._ignoredWords.canManage && Y(e) ? r`<uui-button
           compact
           look="outline"
           label=${`Ignore the word ${e.originalText} everywhere`}
-          @click=${() => u(this, v).call(this, e.originalText)}
+          @click=${() => g(this, v).call(this, e.originalText)}
         >Ignore word</uui-button>` : p;
 };
 x = async function(e) {
   this._isHistoryLoading = !0, this._historyError = void 0;
   try {
-    this._history = await F(), e && this._history.length > 0 && (this._result = await E(this._history[0].reportId));
+    this._history = await J(), e && this._history.length > 0 && (this._result = await E(this._history[0].reportId));
   } catch (s) {
     this._historyError = s instanceof Error ? s.message : "The report history failed to load.";
   } finally {
     this._isHistoryLoading = !1;
   }
 };
-A = async function() {
+P = async function() {
   this._grammarStatusError = void 0;
   try {
-    this._grammarStatus = await q();
+    this._grammarStatus = await K();
   } catch (e) {
     this._grammarStatusError = e instanceof Error ? e.message : "The grammar provider status could not be loaded.";
   }
 };
 b = /* @__PURE__ */ new WeakMap();
-w = /* @__PURE__ */ new WeakMap();
-f = /* @__PURE__ */ new WeakMap();
+T = function() {
+  const { message: e, percent: s } = ee(this._scanProgress, this._scanElapsedSeconds);
+  return r`
+      <div class="scan-progress" role="status" aria-live="polite">
+        <p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>${e}</span></p>
+        ${s !== void 0 ? r`<uui-progress-bar .progress=${s}></uui-progress-bar>` : p}
+      </div>
+    `;
+};
+$ = /* @__PURE__ */ new WeakMap();
+_ = /* @__PURE__ */ new WeakMap();
 R = function() {
-  return t`
+  return r`
       <uui-box headline="Grammar Provider">
         <div slot="header">Spelling always runs locally; grammar/style checking is powered by Umbraco.AI</div>
-        ${this._grammarStatusError ? t`<p class="status-message">Grammar provider status is unavailable right now (${this._grammarStatusError}). Spelling checks still work.</p>` : this._grammarStatus ? this._grammarStatus.configured ? t`<p class="status-ok">Grammar checking: <strong>enabled</strong> via ${this._grammarStatus.provider}.</p>` : t`
+        ${this._grammarStatusError ? r`<p class="status-message">Grammar provider status is unavailable right now (${this._grammarStatusError}). Spelling checks still work.</p>` : this._grammarStatus ? this._grammarStatus.configured ? r`<p class="status-ok">Grammar checking: <strong>enabled</strong> via ${this._grammarStatus.provider}.</p>` : r`
                   <p class="status-warning">
                     Grammar checking: <strong>not configured</strong> - spelling-only checks are active.
                   </p>
@@ -204,15 +243,15 @@ R = function() {
                     create a Connection (API key for your AI provider of choice), then a Profile aliased
                     <code>wordsmith-grammar-check</code>.
                   </p>
-                ` : t`<p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Loading grammar provider status...</span></p>`}
+                ` : r`<p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Loading grammar provider status...</span></p>`}
       </uui-box>
     `;
 };
 z = function() {
-  return this._result ? t`
+  return this._result ? r`
       <div class="report-meta">
-        <span>${i(this, a, D).call(this) ? "Viewing latest saved report" : "Viewing historical report"}</span>
-        ${this._result.createdAt ? t`<span>Scanned ${i(this, a, $).call(this, this._result.createdAt)}</span>` : p}
+        <span>${o(this, i, O).call(this) ? "Viewing latest saved report" : "Viewing historical report"}</span>
+        ${this._result.createdAt ? r`<span>Scanned ${o(this, i, w).call(this, this._result.createdAt)}</span>` : p}
       </div>
       <div class="summary-grid">
         <div class="summary-card">
@@ -232,39 +271,39 @@ z = function() {
           <strong>${this._result.totalPropertiesChecked}</strong>
         </div>
       </div>
-    ` : t`<p>Run a scan to review spelling and grammar issues across your site.</p>`;
+    ` : r`<p>Run a scan to review spelling and grammar issues across your site.</p>`;
 };
-P = function() {
-  return this._result?.warnings.length ? t`
+D = function() {
+  return this._result?.warnings.length ? r`
       <uui-box headline="Warnings">
         <ul class="warnings">
-          ${this._result.warnings.map((e) => t`<li>${e}</li>`)}
+          ${this._result.warnings.map((e) => r`<li>${e}</li>`)}
         </ul>
       </uui-box>
     ` : p;
 };
-H = function() {
-  return t`
+M = function() {
+  return r`
       <uui-box headline="Scan History">
-        ${this._isHistoryLoading ? t`<p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Loading saved reports...</span></p>` : p}
-        ${this._historyError ? t`<p class="error-message">${this._historyError}</p>` : p}
-        ${this._history.length === 0 && !this._isHistoryLoading ? t`<p>No saved reports yet. Run your first site scan to create one.</p>` : p}
+        ${this._isHistoryLoading ? r`<p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Loading saved reports...</span></p>` : p}
+        ${this._historyError ? r`<p class="error-message">${this._historyError}</p>` : p}
+        ${this._history.length === 0 && !this._isHistoryLoading ? r`<p>No saved reports yet. Run your first site scan to create one.</p>` : p}
         <div class="history-list">
           ${this._history.map(
-    (e) => t`
+    (e) => r`
               <article class="history-card ${this._result?.reportId === e.reportId ? "active" : ""}">
                 <div>
-                  <strong>${i(this, a, $).call(this, e.createdAt)}</strong>
+                  <strong>${o(this, i, w).call(this, e.createdAt)}</strong>
                   <p class="history-meta">
                     ${e.totalIssues} issue${e.totalIssues === 1 ? "" : "s"} across
                     ${e.pageCount} page${e.pageCount === 1 ? "" : "s"}
                   </p>
                 </div>
                 <div class="history-actions">
-                  <uui-button compact label="View report" look="secondary" @click=${(s) => u(this, w).call(this, s, e.reportId)}>
+                  <uui-button compact label="View report" look="secondary" @click=${(s) => g(this, $).call(this, s, e.reportId)}>
                     View
                   </uui-button>
-                  <uui-button compact label="Export report" look="placeholder" @click=${() => u(this, f).call(this, e.reportId)}>
+                  <uui-button compact label="Export report" look="placeholder" @click=${() => g(this, _).call(this, e.reportId)}>
                     Export report
                   </uui-button>
                 </div>
@@ -275,13 +314,13 @@ H = function() {
       </uui-box>
     `;
 };
-M = function() {
-  return t`
+U = function() {
+  return r`
       <uui-box headline="Pages in report">
-        ${this._result?.pages.length ? t`
+        ${this._result?.pages.length ? r`
               <nav class="page-nav" aria-label="Reported pages">
                 ${this._result.pages.map(
-    (e) => t`
+    (e) => r`
                     <article class="page-nav-card">
                       <a class="page-nav-link" href=${`#page-${e.pageId}`}>${e.pageName}</a>
                       <div class="page-nav-meta">
@@ -292,12 +331,12 @@ M = function() {
                   `
   )}
               </nav>
-            ` : t`<p class="sidebar-empty">Run or open a report to see reported pages here.</p>`}
+            ` : r`<p class="sidebar-empty">Run or open a report to see reported pages here.</p>`}
       </uui-box>
     `;
 };
-O = function(e) {
-  return t`
+H = function(e) {
+  return r`
       <uui-box id=${`page-${e.pageId}`} headline=${e.pageName}>
         <div slot="header" class="page-header">
           <span>${e.issueCount} issue${e.issueCount === 1 ? "" : "s"}</span>
@@ -309,7 +348,7 @@ O = function(e) {
         </div>
         <div class="issue-list">
           ${e.issues.map(
-    (s) => t`
+    (s) => r`
               <article class="issue-card">
                 <div class="issue-topline">
                   <span class="issue-property">${s.propertyAlias}</span>
@@ -317,11 +356,11 @@ O = function(e) {
                   <span class="issue-source issue-source--${s.source.toLowerCase().replace(".", "-")}">${s.source}</span>
                 </div>
                 <p class="issue-message">${s.message}</p>
-                ${s.originalText ? t`<p class="issue-snippet">Flagged: <span class="issue-flagged-text">${s.originalText}</span></p>` : p}
+                ${s.originalText ? r`<p class="issue-snippet">Flagged: <span class="issue-flagged-text">${s.originalText}</span></p>` : p}
                 <p class="issue-suggestion">
                   Suggestion: <span class="issue-suggested-text">${s.suggestions[0] ?? "No suggestion provided"}</span>
                 </p>
-                ${i(this, a, T).call(this, s)}
+                ${o(this, i, A).call(this, s)}
               </article>
             `
   )}
@@ -329,16 +368,16 @@ O = function(e) {
       </uui-box>
     `;
 };
-D = function() {
+O = function() {
   return !!(this._result?.reportId && this._history[0]?.reportId === this._result.reportId);
 };
-$ = function(e) {
+w = function(e) {
   return new Intl.DateTimeFormat(void 0, {
     dateStyle: "medium",
     timeStyle: "short"
   }).format(new Date(e));
 };
-o.styles = [
+n.styles = [
   G`
       :host {
         display: block;
@@ -478,6 +517,11 @@ o.styles = [
         color: #53606c;
         font-size: 13px;
         margin-bottom: 16px;
+      }
+
+      .scan-progress uui-progress-bar {
+        margin-top: 8px;
+        max-width: 480px;
       }
 
       .ignored-word-form {
@@ -681,48 +725,54 @@ o.styles = [
       }
     `
 ];
-n([
-  l()
-], o.prototype, "_result", 2);
-n([
-  l()
-], o.prototype, "_history", 2);
-n([
-  l()
-], o.prototype, "_error", 2);
-n([
-  l()
-], o.prototype, "_historyError", 2);
-n([
-  l()
-], o.prototype, "_isLoading", 2);
-n([
-  l()
-], o.prototype, "_isHistoryLoading", 2);
-n([
-  l()
-], o.prototype, "_isExporting", 2);
-n([
-  l()
-], o.prototype, "_grammarStatus", 2);
-n([
-  l()
-], o.prototype, "_grammarStatusError", 2);
-n([
-  l()
-], o.prototype, "_ignoredWords", 2);
-n([
-  l()
-], o.prototype, "_ignoredWordInput", 2);
-n([
-  l()
-], o.prototype, "_ignoredWordsError", 2);
-o = n([
-  U("wordsmith-dashboard")
-], o);
-const re = o;
+d([
+  c()
+], n.prototype, "_result", 2);
+d([
+  c()
+], n.prototype, "_history", 2);
+d([
+  c()
+], n.prototype, "_error", 2);
+d([
+  c()
+], n.prototype, "_historyError", 2);
+d([
+  c()
+], n.prototype, "_isLoading", 2);
+d([
+  c()
+], n.prototype, "_scanProgress", 2);
+d([
+  c()
+], n.prototype, "_scanElapsedSeconds", 2);
+d([
+  c()
+], n.prototype, "_isHistoryLoading", 2);
+d([
+  c()
+], n.prototype, "_isExporting", 2);
+d([
+  c()
+], n.prototype, "_grammarStatus", 2);
+d([
+  c()
+], n.prototype, "_grammarStatusError", 2);
+d([
+  c()
+], n.prototype, "_ignoredWords", 2);
+d([
+  c()
+], n.prototype, "_ignoredWordInput", 2);
+d([
+  c()
+], n.prototype, "_ignoredWordsError", 2);
+n = d([
+  j("wordsmith-dashboard")
+], n);
+const le = n;
 export {
-  o as WordsmithDashboardElement,
-  re as default
+  n as WordsmithDashboardElement,
+  le as default
 };
-//# sourceMappingURL=dashboard.element-DmxY97OD.js.map
+//# sourceMappingURL=dashboard.element-DwiVlv3Q.js.map

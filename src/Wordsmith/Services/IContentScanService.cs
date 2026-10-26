@@ -4,7 +4,8 @@ namespace Wordsmith.Services;
 
 public interface IContentScanService
 {
-    Task<ScanResultDto> ScanAsync(CancellationToken cancellationToken = default);
+    /// <param name="progress">Optional sink told how many text fields have been checked so far.</param>
+    Task<ScanResultDto> ScanAsync(IProgress<ScanProgress>? progress = null, CancellationToken cancellationToken = default);
 
     Task<ScanResultDto> ScanNodeAsync(Guid contentKey, CancellationToken cancellationToken = default);
 }
