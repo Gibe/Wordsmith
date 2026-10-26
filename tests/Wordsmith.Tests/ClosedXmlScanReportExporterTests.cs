@@ -19,7 +19,9 @@ public class ClosedXmlScanReportExporterTests
         Length = text.Length
     };
 
-    private static ScanResultDto Report(params GrammarIssueDto[] issues) => new()
+    private static ScanResultDto Report(params GrammarIssueDto[] issues) => ReportFor("About Us", issues);
+
+    private static ScanResultDto ReportFor(string pageName, params GrammarIssueDto[] issues) => new()
     {
         Id = Guid.NewGuid(),
         ScannedUtc = new DateTime(2026, 10, 7, 13, 10, 31, DateTimeKind.Utc),
@@ -31,7 +33,7 @@ public class ClosedXmlScanReportExporterTests
             new PageScanResultDto
             {
                 NodeId = Guid.NewGuid(),
-                Name = "About Us",
+                Name = pageName,
                 ContentTypeAlias = "page",
                 Url = "/",
                 EditPath = "/",
@@ -153,5 +155,81 @@ public class ClosedXmlScanReportExporterTests
         var scannedAt = workbook.Worksheet("Summary").CellsUsed().First(c => c.GetString() == "Scanned At").CellRight().GetString();
 
         Assert.Matches(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{2}:\d{2}$", scannedAt);
+    }
+
+    [Fact]
+    public void LongValues_WrapRatherThanBeingClippedByTheWidthCap()
+    {
+        string longName = string.Join(' ', Enumerable.Repeat("Quarterly results announcement", 8));
+        string longProperty = "blockList/contentData/item[3]/properties/" + new string('x', 100);
+        var issue = Issue("Hunspell", "spelling");
+        var report = ReportFor(longName, new GrammarIssueDto
+        {
+            PropertyAlias = longProperty,
+            IssueType = issue.IssueType,
+            Source = issue.Source,
+            Message = issue.Message,
+            OriginalText = issue.OriginalText,
+            Suggestions = issue.Suggestions
+        });
+
+        using var workbook = Open(new ClosedXmlScanReportExporter().Export(report));
+
+        // The Issues sheet: page name (C) and property (E) were not wrapped before, so the cap clipped them.
+        var issues = workbook.Worksheet("Issues");
+        foreach (int column in new[] { 3, 5 })
+        {
+            Assert.True(issues.Cell(2, column).Style.Alignment.WrapText, $"column {column} should wrap");
+            Assert.True(issues.Column(column).Width <= 62, $"column {column} should be capped");
+        }
+
+        Assert.True(issues.Row(2).Height >= 45, "the row should be tall enough for the wrapped values");
+
+        // The Summary pages table has the same problem with the page name.
+        var summary = workbook.Worksheet("Summary");
+        var pageCell = summary.CellsUsed().Single(c => c.GetString() == longName);
+        Assert.True(pageCell.Style.Alignment.WrapText);
+        Assert.True(pageCell.WorksheetRow().Height >= 45);
+    }
+
+    [Fact]
+    public void LongWarnings_GetARowHeightThatFitsTheirText()
+    {
+        string longWarning = "Skipped grammar check for Careers (1234)/bodyText: " + new string('a', 400);
+        string multiLine = "First line\nSecond line\nThird line"; // Excel stores a plain \n for a line break
+        var report = Report(Issue("Hunspell", "spelling"));
+        report.Warnings = [longWarning, multiLine, "Short warning"];
+
+        using var workbook = Open(new ClosedXmlScanReportExporter().Export(report));
+        var sheet = workbook.Worksheet("Summary");
+
+        double HeightOf(string text) => sheet.CellsUsed().Single(c => c.GetString() == text).WorksheetRow().Height;
+
+        Assert.True(HeightOf(longWarning) >= 45, "a 450-character warning needs several lines");
+        Assert.True(HeightOf(multiLine) >= 45, "explicit line breaks each need a line");
+        Assert.True(HeightOf("Short warning") < 20, "a short warning stays a single line");
+    }
+
+    [Fact]
+    public void LongWarning_DoesNotStretchTheLabelColumn()
+    {
+        var report = Report(Issue("Hunspell", "spelling"));
+        report.Warnings = [new string('a', 500)];
+
+        using var workbook = Open(new ClosedXmlScanReportExporter().Export(report));
+
+        Assert.True(workbook.Worksheet("Summary").Column(1).Width < 40);
+    }
+
+    [Theory]
+    [InlineData("", 30, 1)]
+    [InlineData("short", 30, 1)]
+    [InlineData("exactly thirty characters long!", 30, 2)]
+    [InlineData("0123456789012345678901234567890123456789012345678901234567890123456789", 30, 3)]
+    [InlineData("one\ntwo\nthree", 30, 3)]
+    [InlineData("one\r\ntwo", 30, 2)]
+    public void CountLines_EstimatesWrappedLines(string text, double width, int expected)
+    {
+        Assert.Equal(expected, ClosedXmlScanReportExporter.CountLines(text, width));
     }
 }

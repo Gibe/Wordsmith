@@ -20,6 +20,11 @@ public class ClosedXmlScanReportExporter : IScanReportExporter
     internal static readonly XLColor OtherFill = XLColor.FromHtml("#EFF2F5");
 
     private const double MaxColumnWidth = 60;
+    private const double LineHeight = 15;
+    private const double DefaultColumnWidth = 8.43;
+
+    // Warnings are merged across the summary table's five columns (A to E).
+    private const int WarningSpanColumns = 5;
 
     public byte[] Export(ScanResultDto report)
     {
@@ -48,6 +53,7 @@ public class ClosedXmlScanReportExporter : IScanReportExporter
         worksheet.SetTabColor(HeaderFill);
         worksheet.ShowGridLines = false;
         int row = 1;
+        List<(int Row, string Text)> warningRows = [];
 
         var title = worksheet.Cell(row, 1);
         title.Value = "Wordsmith Scan Report";
@@ -66,7 +72,8 @@ public class ClosedXmlScanReportExporter : IScanReportExporter
         AddDetail(worksheet, ref row, "Issues Found", report.TotalIssues);
         AddDetail(worksheet, ref row, "Nodes Scanned", report.NodesScanned);
         AddDetail(worksheet, ref row, "Fields Checked", report.PropertiesChecked);
-        StyleBox(worksheet.Range(detailsStart, 1, row - 1, 2));
+        int detailsEnd = row - 1;
+        StyleBox(worksheet.Range(detailsStart, 1, detailsEnd, 2));
         row++;
 
         StyleSectionHeading(worksheet.Cell(row, 1), "Warnings");
@@ -86,9 +93,10 @@ public class ClosedXmlScanReportExporter : IScanReportExporter
             {
                 var cell = worksheet.Cell(row, 1);
                 cell.Value = warning;
-                worksheet.Range(row, 1, row, 5).Merge();
+                worksheet.Range(row, 1, row, WarningSpanColumns).Merge();
                 cell.Style.Alignment.WrapText = true;
                 cell.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+                warningRows.Add((row, warning));
                 row++;
             }
 
@@ -129,9 +137,26 @@ public class ClosedXmlScanReportExporter : IScanReportExporter
             StyleBody(worksheet.Range(tableBodyStart, 1, row - 1, headers.Length), tableBodyStart);
         }
 
-        StyleBox(worksheet.Range(tableHeader, 1, Math.Max(row - 1, tableHeader), headers.Length));
+        int tableEnd = Math.Max(row - 1, tableHeader);
+        StyleBox(worksheet.Range(tableHeader, 1, tableEnd, headers.Length));
 
-        FitColumns(worksheet);
+        // Size columns from the details block and the pages table only. The title overflows to the right
+        // on its own, and a long merged warning must not widen the label column it starts in.
+        FitColumns(worksheet, (detailsStart, detailsEnd), (tableHeader, tableEnd));
+
+        // Excel never auto-sizes the height of a merged cell, so give each warning row the height its
+        // text needs across the merged width. Page rows wrap, so size those the same way.
+        double warningWidth = Enumerable.Range(1, WarningSpanColumns).Sum(column => worksheet.Column(column).Width);
+        foreach ((int warningRow, string text) in warningRows)
+        {
+            SetRowHeight(worksheet.Row(warningRow), CountLines(text, warningWidth));
+        }
+
+        if (row > tableBodyStart)
+        {
+            FitRowHeights(worksheet, tableBodyStart, row - 1, headers.Length);
+        }
+
         worksheet.PageSetup.PageOrientation = XLPageOrientation.Landscape;
         worksheet.PageSetup.FitToPages(1, 0);
     }
@@ -201,7 +226,6 @@ public class ClosedXmlScanReportExporter : IScanReportExporter
             }
 
             worksheet.Range(2, 6, lastRow, 7).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
-            worksheet.Range(2, 8, lastRow, 9).Style.Alignment.WrapText = true;
             StyleBox(worksheet.Range(1, 1, lastRow, headers.Length));
         }
 
@@ -209,6 +233,11 @@ public class ClosedXmlScanReportExporter : IScanReportExporter
         worksheet.SheetView.FreezeRows(1);
 
         FitColumns(worksheet);
+        if (row > 2)
+        {
+            FitRowHeights(worksheet, 2, lastRow, headers.Length);
+        }
+
         worksheet.PageSetup.PageOrientation = XLPageOrientation.Landscape;
         worksheet.PageSetup.FitToPages(1, 0);
         worksheet.PageSetup.SetRowsToRepeatAtTop(1, 1);
@@ -240,10 +269,15 @@ public class ClosedXmlScanReportExporter : IScanReportExporter
         range.Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
     }
 
-    /// <summary>Alternating row shading, with text aligned to the top so wrapped cells read cleanly.</summary>
+    /// <summary>
+    /// Alternating row shading, with text aligned to the top so wrapped cells read cleanly. Every body
+    /// cell wraps: columns are capped at <see cref="MaxColumnWidth"/>, so a long value (page name,
+    /// property path, URL) has to wrap rather than be clipped by the cap.
+    /// </summary>
     private static void StyleBody(IXLRange range, int firstRow)
     {
         range.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+        range.Style.Alignment.WrapText = true;
 
         foreach (IXLRangeRow bodyRow in range.Rows())
         {
@@ -263,14 +297,74 @@ public class ClosedXmlScanReportExporter : IScanReportExporter
     }
 
     /// <summary>Sizes columns to their content, but caps them so one long message can't make a sheet unreadably wide.</summary>
-    private static void FitColumns(IXLWorksheet worksheet)
+    private static void FitColumns(IXLWorksheet worksheet, params (int FirstRow, int LastRow)[] rowRanges)
     {
-        worksheet.Columns().AdjustToContents();
-
         foreach (IXLColumn column in worksheet.ColumnsUsed())
         {
+            if (rowRanges.Length == 0)
+            {
+                column.AdjustToContents();
+            }
+            else
+            {
+                // Fit to each block of rows in turn and keep the widest.
+                double widest = DefaultColumnWidth;
+                foreach ((int firstRow, int lastRow) in rowRanges)
+                {
+                    column.AdjustToContents(firstRow, lastRow);
+                    widest = Math.Max(widest, column.Width);
+                }
+
+                column.Width = widest;
+            }
+
             column.Width = Math.Min(column.Width + 2, MaxColumnWidth);
         }
+    }
+
+    /// <summary>
+    /// Gives each row in the range the height its tallest wrapped cell needs. Call this after the column
+    /// widths are final, since how many lines a value takes depends on them. Single-line rows are left
+    /// at the default height.
+    /// </summary>
+    private static void FitRowHeights(IXLWorksheet worksheet, int firstRow, int lastRow, int columnCount)
+    {
+        for (int row = firstRow; row <= lastRow; row++)
+        {
+            int lines = 1;
+            for (int column = 1; column <= columnCount; column++)
+            {
+                lines = Math.Max(lines, CountLines(worksheet.Cell(row, column).GetString(), worksheet.Column(column).Width));
+            }
+
+            SetRowHeight(worksheet.Row(row), lines);
+        }
+    }
+
+    private static void SetRowHeight(IXLRow row, int lines)
+    {
+        if (lines > 1)
+        {
+            row.Height = lines * LineHeight;
+        }
+    }
+
+    /// <summary>
+    /// Estimates how many lines wrapped text takes in a column of the given width (in Excel's character
+    /// units), counting explicit line breaks. A slight overestimate is deliberate: a little spare height
+    /// is better than clipped text.
+    /// </summary>
+    internal static int CountLines(string text, double columnWidth)
+    {
+        int charactersPerLine = Math.Max(1, (int)Math.Floor(columnWidth));
+        int lines = 0;
+
+        foreach (string paragraph in text.Replace("\r\n", "\n").Split('\n'))
+        {
+            lines += Math.Max(1, (int)Math.Ceiling(paragraph.Length / (double)charactersPerLine));
+        }
+
+        return Math.Max(1, lines);
     }
 
     internal static XLColor SourceFill(string source) => source switch
