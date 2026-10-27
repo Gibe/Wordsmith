@@ -248,6 +248,11 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
       return;
     }
 
+    // Fixes on pages the user left out of this apply come off the list as well: they chose not to make them.
+    for (const id of outcome.excludedIds) {
+      this.#onRemoveFix(id);
+    }
+
     // Those issues are fixed now, so take them out of the results. (The saved report in the history is a
     // snapshot of the scan and isn't changed; a new scan gives a fresh one.)
     if (outcome.appliedIds.length > 0 && this._result) {

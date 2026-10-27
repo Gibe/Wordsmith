@@ -86,6 +86,10 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
   @state()
   private _finished = false;
 
+  // Pages the user has taken out of this apply with the x on their box. They can be put back.
+  @state()
+  private _excluded: ReadonlySet<string> = new Set();
+
   #started = false;
 
   protected override updated(): void {
@@ -129,7 +133,7 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
   }
 
   get #pagesWithChanges(): Array<PageEntry> {
-    return this._pages.filter((page) => (page.result?.changes.length ?? 0) > 0);
+    return this._pages.filter((page) => !this._excluded.has(page.pageId) && (page.result?.changes.length ?? 0) > 0);
   }
 
   get #canPublishSomething(): boolean {
@@ -150,6 +154,7 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
 
     const value: ApplyFixesModalValue = {
       appliedIds: pages.filter((page) => page.outcome?.saved).flatMap((page) => page.result?.applied ?? []),
+      excludedIds: this._pages.filter((page) => this._excluded.has(page.pageId)).flatMap((page) => page.choices.map((choice) => choice.id)),
       savedPages: pages.filter((page) => page.outcome?.saved).length,
       publishedPages: pages.filter((page) => page.outcome?.published).length,
       failedPages: pages
@@ -217,6 +222,16 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
       : { saved: true, published: true };
   }
 
+  #exclude(pageId: string) {
+    this._excluded = new Set(this._excluded).add(pageId);
+  }
+
+  #restore(pageId: string) {
+    const next = new Set(this._excluded);
+    next.delete(pageId);
+    this._excluded = next;
+  }
+
   #renderStateTag(page: PageEntry) {
     switch (page.state) {
       case "published":
@@ -266,6 +281,15 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
           ${page.document ? this.#renderStateTag(page) : nothing}
           <a href=${page.editPath} target="_blank" rel="noopener">Open page</a>
         </div>
+        <uui-button
+          slot="header-actions"
+          compact
+          look="default"
+          label=${`Remove ${page.pageName} from this apply`}
+          title="Leave this page out of this apply"
+          ?disabled=${this._saving !== undefined}
+          @click=${() => this.#exclude(page.pageId)}
+        ><uui-icon name="icon-wrong"></uui-icon></uui-button>
 
         ${page.loadError ? html`<p class="note error">${page.loadError}</p>` : nothing}
         ${changes.map((change) => html`<wordsmith-field-change class="change" .change=${change}></wordsmith-field-change>`)}
@@ -292,17 +316,39 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
     const changeCount = this.#pagesWithChanges.reduce((sum, page) => sum + (page.result?.applied.length ?? 0), 0);
     const pageCount = this.#pagesWithChanges.length;
 
+    const removed = this._pages.filter((page) => this._excluded.has(page.pageId));
+
     return html`
       <p class="summary">
         ${changeCount === 0
-          ? "None of these fixes can be applied automatically."
+          ? removed.length > 0 && removed.length === this._pages.length
+            ? "You've left every page out of this apply."
+            : "None of these fixes can be applied automatically."
           : html`<strong>${changeCount}</strong> fix${changeCount === 1 ? "" : "es"} will change <strong>${pageCount}</strong>
               page${pageCount === 1 ? "" : "s"}. Check the changes, then save.`}
       </p>
       ${this._saving
         ? html`<p class="status loading"><uui-loader-circle></uui-loader-circle> Saving page ${Math.min(this._saving.done + 1, this._saving.total)} of ${this._saving.total}...</p>`
         : nothing}
-      ${this._pages.map((page) => this.#renderPage(page))}
+      ${this._pages.filter((page) => !this._excluded.has(page.pageId)).map((page) => this.#renderPage(page))}
+      ${removed.length > 0
+        ? html`
+            <div class="removed">
+              <strong>Left out of this apply</strong>
+              <ul>
+                ${removed.map(
+                  (page) => html`
+                    <li>
+                      ${page.pageName}
+                      <uui-button compact look="outline" label=${`Put ${page.pageName} back`} ?disabled=${this._saving !== undefined} @click=${() => this.#restore(page.pageId)}>Put back</uui-button>
+                    </li>
+                  `,
+                )}
+              </ul>
+              <span class="muted">Their fixes stay unchanged: they're taken off your list when you save.</span>
+            </div>
+          `
+        : nothing}
     `;
   }
 
@@ -393,6 +439,31 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
       .note.ok {
         color: #1b6a44;
         font-weight: 600;
+      }
+
+      .removed {
+        padding: var(--uui-size-space-4, 12px);
+        border: 1px dashed var(--uui-color-border, #d6dde5);
+        border-radius: var(--uui-border-radius, 3px);
+      }
+
+      .removed ul {
+        list-style: none;
+        margin: var(--uui-size-space-3, 8px) 0;
+        padding: 0;
+        display: grid;
+        gap: var(--uui-size-space-2, 6px);
+      }
+
+      .removed li {
+        display: flex;
+        align-items: center;
+        gap: var(--uui-size-space-3, 8px);
+      }
+
+      .removed .muted {
+        font-size: 13px;
+        color: var(--uui-color-text-alt, #53606c);
       }
 
       .cannot {

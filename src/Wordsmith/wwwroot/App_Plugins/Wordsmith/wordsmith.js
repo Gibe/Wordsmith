@@ -27,7 +27,7 @@ const e = [
     name: "Wordsmith Scan Dashboard",
     alias: "Wordsmith.Dashboard",
     type: "dashboard",
-    element: () => import("./dashboard.element-Dt05mJJh.js"),
+    element: () => import("./dashboard.element-DNCX_41g.js"),
     weight: 20,
     meta: {
       label: "Scan",
@@ -52,7 +52,7 @@ const e = [
     name: "Wordsmith Apply Fixes Modal",
     alias: "Wordsmith.Modal.ApplyFixes",
     type: "modal",
-    element: () => import("./apply-fixes-modal.element-DujkFNU9.js")
+    element: () => import("./apply-fixes-modal.element-ZYKBolAJ.js")
   },
   {
     // The lighter overlay on a node's Grammar tab. Its alias must match the modal token.

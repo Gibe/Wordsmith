@@ -11,6 +11,8 @@ export interface ApplyFixesModalValue {
   appliedIds: Array<string>;
   savedPages: number;
   publishedPages: number;
+  /** The ids of fixes on pages the user took out of this apply, so they can be taken off the list too. */
+  excludedIds: Array<string>;
   /** Pages that couldn't be saved (or whose publishing failed), with why. */
   failedPages: Array<{ pageName: string; message: string }>;
 }
