@@ -16,6 +16,8 @@ export interface GrammarIssue {
   suggestions: Array<string>;
   offset: number;
   length: number;
+  /** Which occurrence of `originalText` in the field this is (0 = first). Missing in reports saved before it was recorded. */
+  occurrenceIndex?: number | null;
 }
 
 export interface PageScanResult {

@@ -1,0 +1,377 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+import {
+  applyFixesToValues,
+  describePropertyPath,
+  findOccurrences,
+  parsePropertyPath,
+  type DocumentValue,
+  type FixRequest,
+} from "./fix-locator.js";
+
+function fix(id: string, propertyPath: string, originalText: string, suggestion: string, occurrenceIndex?: number | null): FixRequest {
+  return { id, propertyPath, originalText, suggestion, occurrenceIndex };
+}
+
+const emptyBlocks = { layout: {}, contentData: [], settingsData: [], expose: [] };
+
+function richText(markup: string, blocks: unknown = emptyBlocks) {
+  return { markup, blocks };
+}
+
+function entry(alias: string, value: unknown, extra: Partial<DocumentValue> = {}): DocumentValue {
+  return { alias, culture: null, segment: null, value, editorAlias: "Umbraco.Test", ...extra };
+}
+
+function block(key: string, ...values: Array<DocumentValue>) {
+  return { key, contentTypeKey: "ct", values };
+}
+
+function valueOf(result: { values: Array<DocumentValue> }, alias: string) {
+  return result.values.find((v) => v.alias === alias)?.value;
+}
+
+describe("parsePropertyPath", () => {
+  it("parses a plain alias", () => {
+    expect(parsePropertyPath("bodyText")).toEqual({ alias: "bodyText", steps: [] });
+  });
+
+  it("parses block steps, including nested ones", () => {
+    expect(parsePropertyPath("blocks > block[0] > heading > block[12] > caption")).toEqual({
+      alias: "blocks",
+      steps: [
+        { blockIndex: 0, alias: "heading" },
+        { blockIndex: 12, alias: "caption" },
+      ],
+    });
+  });
+
+  it.each(["", "blocks > block[0]", "blocks > heading > x", "blocks > block[x] > heading", " > block[0] > a"])(
+    "rejects %j",
+    (path) => {
+      expect(parsePropertyPath(path)).toBeUndefined();
+    },
+  );
+});
+
+describe("describePropertyPath", () => {
+  it("shows block numbers from 1", () => {
+    expect(describePropertyPath("blocks > block[0] > heading")).toBe("blocks, block 1, heading");
+    expect(describePropertyPath("bodyText")).toBe("bodyText");
+  });
+});
+
+describe("findOccurrences", () => {
+  it("finds overlapping occurrences, as the scan counts them", () => {
+    expect(findOccurrences("aaaa", "aa")).toEqual([0, 1, 2]);
+    expect(findOccurrences("it is what it is", "is")).toEqual([3, 14]);
+  });
+
+  it("finds nothing for an empty needle", () => {
+    expect(findOccurrences("abc", "")).toEqual([]);
+  });
+});
+
+describe("plain text fields", () => {
+  it("replaces the flagged word and leaves the input alone", () => {
+    const input = [entry("title", "Welcome to our compnay.")];
+    const snapshot = JSON.parse(JSON.stringify(input));
+
+    const result = applyFixesToValues(input, [fix("a", "title", "compnay", "company", 0)]);
+
+    expect(valueOf(result, "title")).toBe("Welcome to our company.");
+    expect(result.applied).toEqual(["a"]);
+    expect(result.failed).toEqual([]);
+    expect(input).toEqual(snapshot);
+  });
+
+  it("reports what changed as before and after text", () => {
+    const result = applyFixesToValues([entry("title", "Welcome to our compnay.")], [fix("a", "title", "compnay", "company", 0)]);
+
+    expect(result.changes).toEqual([
+      { propertyPath: "title", before: "Welcome to our compnay.", after: "Welcome to our company.", fixIds: ["a"] },
+    ]);
+  });
+
+  it("changes only the occurrence the fix is for", () => {
+    const text = "it is what it is";
+
+    const second = applyFixesToValues([entry("t", text)], [fix("a", "t", "is", "was", 1)]);
+    expect(valueOf(second, "t")).toBe("it is what it was");
+
+    const first = applyFixesToValues([entry("t", text)], [fix("a", "t", "is", "was", 0)]);
+    expect(valueOf(first, "t")).toBe("it was what it is");
+  });
+
+  it("applies several fixes to one field, whatever order they come in", () => {
+    const fixes = [fix("b", "t", "teh", "the", 1), fix("a", "t", "teh", "the", 0)];
+
+    const result = applyFixesToValues([entry("t", "teh cat and teh dog")], fixes);
+
+    expect(valueOf(result, "t")).toBe("the cat and the dog");
+    expect(result.applied.sort()).toEqual(["a", "b"]);
+  });
+
+  it("keeps positions right when a replacement is a different length", () => {
+    const fixes = [fix("a", "t", "alot", "a lot", 0), fix("b", "t", "servcie", "service", 0)];
+
+    const result = applyFixesToValues([entry("t", "alot of servcie")], fixes);
+
+    expect(valueOf(result, "t")).toBe("a lot of service");
+  });
+
+  it("applies an older report's fix only when the text is unique", () => {
+    const unique = applyFixesToValues([entry("t", "a compnay")], [fix("a", "t", "compnay", "company")]);
+    expect(unique.applied).toEqual(["a"]);
+
+    const repeated = applyFixesToValues([entry("t", "teh cat, teh dog")], [fix("a", "t", "teh", "the")]);
+    expect(repeated.applied).toEqual([]);
+    expect(repeated.failed[0].reason).toBe("ambiguous");
+    expect(valueOf(repeated, "t")).toBe("teh cat, teh dog");
+  });
+
+  it("refuses a fix whose text is no longer there", () => {
+    const result = applyFixesToValues([entry("t", "Already fixed company.")], [fix("a", "t", "compnay", "company", 0)]);
+
+    expect(result.applied).toEqual([]);
+    expect(result.failed).toEqual([
+      expect.objectContaining({ id: "a", reason: "text-not-found", message: expect.stringContaining("compnay") }),
+    ]);
+    expect(result.changes).toEqual([]);
+  });
+
+  it("refuses an occurrence that doesn't exist", () => {
+    const result = applyFixesToValues([entry("t", "one teh only")], [fix("a", "t", "teh", "the", 3)]);
+
+    expect(result.failed[0].reason).toBe("text-not-found");
+  });
+
+  it("refuses overlapping fixes, keeping the earlier one", () => {
+    const fixes = [fix("a", "t", "team is", "team are", 0), fix("b", "t", "is dedicated", "are dedicated", 0)];
+
+    const result = applyFixesToValues([entry("t", "my team is dedicated")], fixes);
+
+    expect(result.applied).toEqual(["a"]);
+    expect(result.failed).toEqual([expect.objectContaining({ id: "b", reason: "overlap" })]);
+    expect(valueOf(result, "t")).toBe("my team are dedicated");
+  });
+
+  it("changes nothing for a suggestion that doesn't need applying", () => {
+    const result = applyFixesToValues([entry("t", "all good")], []);
+
+    expect(result.changes).toEqual([]);
+    expect(result.applied).toEqual([]);
+  });
+});
+
+describe("rich text fields", () => {
+  const markup = "<p>Welcome to our <strong>compnay</strong> team, we are glad you are here.</p>";
+
+  it("replaces text inside formatting and keeps the markup", () => {
+    const result = applyFixesToValues([entry("body", richText(markup))], [fix("a", "body", "compnay", "company", 0)]);
+
+    expect(valueOf(result, "body")).toEqual(richText("<p>Welcome to our <strong>company</strong> team, we are glad you are here.</p>"));
+  });
+
+  it("keeps the blocks and everything else in the envelope", () => {
+    const blocks = { layout: { x: [{ contentKey: "k" }] }, contentData: [block("k", entry("a", "b"))], settingsData: [], expose: [] };
+
+    const result = applyFixesToValues([entry("body", richText(markup, blocks))], [fix("a", "body", "compnay", "company", 0)]);
+
+    expect((valueOf(result, "body") as { blocks: unknown }).blocks).toEqual(blocks);
+  });
+
+  it("works on the readable text of the field for the before/after view", () => {
+    const result = applyFixesToValues([entry("body", richText(markup))], [fix("a", "body", "compnay", "company", 0)]);
+
+    expect(result.changes[0].before).toBe("Welcome to our compnay team, we are glad you are here.");
+    expect(result.changes[0].after).toBe("Welcome to our company team, we are glad you are here.");
+  });
+
+  it("changes the right occurrence across several paragraphs", () => {
+    const html = "<p>First teh paragraph.</p><p>Second teh paragraph.</p>";
+
+    const result = applyFixesToValues([entry("body", richText(html))], [fix("a", "body", "teh", "the", 1)]);
+
+    expect((valueOf(result, "body") as { markup: string }).markup).toBe("<p>First teh paragraph.</p><p>Second the paragraph.</p>");
+  });
+
+  it("refuses a fix that runs across formatting", () => {
+    const html = "<p>My <strong>team</strong> is dedicated.</p>";
+
+    const result = applyFixesToValues([entry("body", richText(html))], [fix("a", "body", "My team", "Our team", 0)]);
+
+    expect(result.applied).toEqual([]);
+    expect(result.failed[0].reason).toBe("spans-formatting");
+    expect(valueOf(result, "body")).toEqual(richText(html));
+  });
+
+  it("matches text with non-breaking spaces, which the scan treats as ordinary spaces", () => {
+    const html = "<p>the&nbsp;compnay is here</p>";
+
+    const result = applyFixesToValues([entry("body", richText(html))], [fix("a", "body", "the compnay", "the company", 0)]);
+
+    expect(result.applied).toEqual(["a"]);
+    expect((valueOf(result, "body") as { markup: string }).markup).toContain("the company is here");
+  });
+
+  it("escapes a suggestion that contains markup characters", () => {
+    const result = applyFixesToValues([entry("body", richText("<p>our compnay</p>"))], [fix("a", "body", "compnay", "R&D <team>", 0)]);
+
+    expect((valueOf(result, "body") as { markup: string }).markup).toBe("<p>our R&amp;D &lt;team&gt;</p>");
+  });
+
+  it("finds words written as HTML entities", () => {
+    const html = "<p>It&rsquo;s our compnay.</p>";
+
+    const result = applyFixesToValues([entry("body", richText(html))], [fix("a", "body", "compnay", "company", 0)]);
+
+    expect((valueOf(result, "body") as { markup: string }).markup).toContain("company");
+    expect(result.applied).toEqual(["a"]);
+  });
+
+  it("ignores the contents of script and style, as the scan does", () => {
+    const html = "<style>.teh{}</style><p>a teh b</p>";
+
+    const result = applyFixesToValues([entry("body", richText(html))], [fix("a", "body", "teh", "the", 0)]);
+
+    expect((valueOf(result, "body") as { markup: string }).markup).toBe("<style>.teh{}</style><p>a the b</p>");
+  });
+
+  it("treats a plain HTML string value as markup", () => {
+    const result = applyFixesToValues([entry("body", "<p>our <em>compnay</em></p>")], [fix("a", "body", "compnay", "company", 0)]);
+
+    expect(valueOf(result, "body")).toBe("<p>our <em>company</em></p>");
+  });
+
+  it("handles a rich text value stored as a JSON string", () => {
+    const stored = JSON.stringify(richText("<p>our compnay</p>"));
+
+    const result = applyFixesToValues([entry("body", stored)], [fix("a", "body", "compnay", "company", 0)]);
+
+    expect(typeof valueOf(result, "body")).toBe("string");
+    expect(JSON.parse(valueOf(result, "body") as string)).toEqual(richText("<p>our company</p>"));
+  });
+});
+
+describe("blocks", () => {
+  const blockList = (...blocks: Array<ReturnType<typeof block>>) => ({ layout: {}, contentData: blocks, settingsData: [], expose: [] });
+
+  it("fixes a property inside a block list item", () => {
+    const value = blockList(block("k0", entry("heading", "Our compnay")), block("k1", entry("heading", "Other")));
+
+    const result = applyFixesToValues([entry("blocks", value)], [fix("a", "blocks > block[0] > heading", "compnay", "company", 0)]);
+
+    const updated = valueOf(result, "blocks") as ReturnType<typeof blockList>;
+    expect(updated.contentData[0].values[0].value).toBe("Our company");
+    expect(updated.contentData[1].values[0].value).toBe("Other");
+  });
+
+  it("fixes the right block when several have the same text", () => {
+    const value = blockList(block("k0", entry("heading", "teh start")), block("k1", entry("heading", "teh end")));
+
+    const result = applyFixesToValues([entry("blocks", value)], [fix("a", "blocks > block[1] > heading", "teh", "the", 0)]);
+
+    const updated = valueOf(result, "blocks") as ReturnType<typeof blockList>;
+    expect(updated.contentData[0].values[0].value).toBe("teh start");
+    expect(updated.contentData[1].values[0].value).toBe("the end");
+  });
+
+  it("fixes rich text held in a block, when it is an object", () => {
+    const value = blockList(block("k0", entry("richBody", richText("<p>Embedded compnay text.</p>"))));
+
+    const result = applyFixesToValues([entry("blocks", value)], [fix("a", "blocks > block[0] > richBody", "compnay", "company", 0)]);
+
+    const updated = valueOf(result, "blocks") as ReturnType<typeof blockList>;
+    expect(updated.contentData[0].values[0].value).toEqual(richText("<p>Embedded company text.</p>"));
+  });
+
+  it("fixes rich text held in a block, when it is a JSON string", () => {
+    const value = blockList(block("k0", entry("richBody", JSON.stringify(richText("<p>Embedded compnay text.</p>")))));
+
+    const result = applyFixesToValues([entry("blocks", value)], [fix("a", "blocks > block[0] > richBody", "compnay", "company", 0)]);
+
+    const stored = (valueOf(result, "blocks") as ReturnType<typeof blockList>).contentData[0].values[0].value as string;
+    expect(typeof stored).toBe("string");
+    expect(JSON.parse(stored)).toEqual(richText("<p>Embedded company text.</p>"));
+  });
+
+  it("fixes a block nested inside the rich text of a block", () => {
+    const inner = { layout: {}, contentData: [block("k2", entry("caption", "A teh caption"))], settingsData: [], expose: [] };
+    const value = blockList(block("k0", entry("richBody", richText("<p>Outer text.</p>", inner))));
+    const path = "blocks > block[0] > richBody > block[0] > caption";
+
+    const result = applyFixesToValues([entry("blocks", value)], [fix("a", path, "teh", "the", 0)]);
+
+    const outer = (valueOf(result, "blocks") as ReturnType<typeof blockList>).contentData[0].values[0].value as {
+      markup: string;
+      blocks: typeof inner;
+    };
+    expect(outer.markup).toBe("<p>Outer text.</p>");
+    expect(outer.blocks.contentData[0].values[0].value).toBe("A the caption");
+  });
+
+  it("fixes blocks held inside the rich text of the top-level field", () => {
+    const inner = { layout: {}, contentData: [block("k2", entry("heading", "A teh heading"))], settingsData: [], expose: [] };
+
+    const result = applyFixesToValues([entry("body", richText("<p>Intro.</p>", inner))], [fix("a", "body > block[0] > heading", "teh", "the", 0)]);
+
+    expect((valueOf(result, "body") as { blocks: typeof inner }).blocks.contentData[0].values[0].value).toBe("A the heading");
+  });
+
+  it("fails cleanly when the block or property isn't there", () => {
+    const value = blockList(block("k0", entry("heading", "Our compnay")));
+
+    const missingBlock = applyFixesToValues([entry("blocks", value)], [fix("a", "blocks > block[4] > heading", "compnay", "company", 0)]);
+    const missingProperty = applyFixesToValues([entry("blocks", value)], [fix("b", "blocks > block[0] > nope", "compnay", "company", 0)]);
+
+    expect(missingBlock.failed[0].reason).toBe("field-not-found");
+    expect(missingProperty.failed[0].reason).toBe("field-not-found");
+  });
+});
+
+describe("what is left alone", () => {
+  it("leaves every other value untouched", () => {
+    const input: Array<DocumentValue> = [
+      entry("title", "Welcome to our compnay."),
+      entry("count", 42),
+      entry("flags", { a: [1, 2, { b: null }] }),
+      entry("empty", null),
+      entry("other", "teh text here"),
+    ];
+
+    const result = applyFixesToValues(input, [fix("a", "title", "compnay", "company", 0)]);
+
+    expect(result.values.filter((v) => v.alias !== "title")).toEqual(input.filter((v) => v.alias !== "title"));
+  });
+
+  it("ignores values for other cultures and segments", () => {
+    const input: Array<DocumentValue> = [
+      entry("title", "Hej teh", { culture: "da-DK" }),
+      entry("title", "Hello teh"),
+      entry("title", "Hello teh seg", { segment: "mobile" }),
+    ];
+
+    const result = applyFixesToValues(input, [fix("a", "title", "teh", "the", 0)]);
+
+    expect(result.values.map((v) => v.value)).toEqual(["Hej teh", "Hello the", "Hello teh seg"]);
+  });
+
+  it("fails when only a culture-specific value exists", () => {
+    const result = applyFixesToValues([entry("title", "Hej teh", { culture: "da-DK" })], [fix("a", "title", "teh", "the", 0)]);
+
+    expect(result.failed[0].reason).toBe("field-not-found");
+  });
+
+  it("fails for a field that isn't text", () => {
+    const result = applyFixesToValues([entry("count", 42)], [fix("a", "count", "4", "5", 0)]);
+
+    expect(result.failed[0].reason).toBe("field-not-found");
+  });
+
+  it("fails for a path it can't read", () => {
+    const result = applyFixesToValues([entry("title", "teh")], [fix("a", "not a path > x", "teh", "the", 0)]);
+
+    expect(result.failed[0].reason).toBe("field-not-found");
+  });
+});
