@@ -225,6 +225,18 @@ public partial class TextPropertyExtractor : ITextPropertyExtractor
                     yield break;
                 }
 
+                // A rich text field inside a block is a {markup, blocks} envelope, which holds its own
+                // blocks one level down - so it is read as rich text, not as a block container.
+                if (TryReadRichTextJson(raw, out string? richMarkup, out string? richBlocks))
+                {
+                    foreach (ExtractedTextProperty nested in ExtractFromRichText(alias, richMarkup, richBlocks, path))
+                    {
+                        yield return nested;
+                    }
+
+                    yield break;
+                }
+
                 if (LooksLikeNestedBlockJson(raw))
                 {
                     foreach (ExtractedTextProperty nested in ExtractFromRawBlockJson(raw, path))
@@ -247,14 +259,43 @@ public partial class TextPropertyExtractor : ITextPropertyExtractor
 
             case JsonValueKind.Object:
             {
-                // A block value that stores its nested Block List/Grid value as a JSON object
+                // A block value that stores a nested rich text or Block List/Grid value as a JSON object
                 // rather than a JSON-encoded string.
-                foreach (ExtractedTextProperty nested in ExtractFromRawBlockJson(valueElement.GetRawText(), path))
+                string rawObject = valueElement.GetRawText();
+                if (TryReadRichTextJson(rawObject, out string? objectMarkup, out string? objectBlocks))
+                {
+                    foreach (ExtractedTextProperty nested in ExtractFromRichText(alias, objectMarkup, objectBlocks, path))
+                    {
+                        yield return nested;
+                    }
+
+                    break;
+                }
+
+                foreach (ExtractedTextProperty nested in ExtractFromRawBlockJson(rawObject, path))
                 {
                     yield return nested;
                 }
 
                 break;
+            }
+        }
+    }
+
+    /// <summary>The text of a rich text value found inside a block, and then the text of any blocks it holds.</summary>
+    private static IEnumerable<ExtractedTextProperty> ExtractFromRichText(string alias, string? markup, string? blocksJson, string path)
+    {
+        string plainText = HtmlTextNormalizer.Normalize(markup ?? string.Empty);
+        if (!string.IsNullOrWhiteSpace(plainText) && LooksLikeNaturalLanguage(plainText))
+        {
+            yield return new ExtractedTextProperty(alias, "Umbraco.RichText", markup!, plainText, path);
+        }
+
+        if (blocksJson is not null)
+        {
+            foreach (ExtractedTextProperty nested in ExtractFromRawBlockJson(blocksJson, path))
+            {
+                yield return nested;
             }
         }
     }

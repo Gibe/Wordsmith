@@ -84,9 +84,13 @@ export function createGrammarPlugin() {
   });
 }
 
+const wordCharacter = /[\p{L}\p{N}]/u;
+
 /**
- * The underlines whose text an edit changed: a change inside or across the underlined text. Typing
- * right at the edge of a word (a space after it, the start of the next word) leaves it alone.
+ * The underlines whose word an edit changed. That is any change inside or across the word, and also
+ * a change at its edge that alters what the word is: deleting its first or last letter, deleting the
+ * space that joined it to a neighbour, or typing a letter straight onto it. Typing a space or
+ * punctuation beside a word leaves it as it was.
  */
 function findDecorationsTouchedByEdit(decorations: DecorationSet, transaction: Transaction): Array<Decoration> {
   const touched = new Set<Decoration>();
@@ -94,19 +98,20 @@ function findDecorationsTouchedByEdit(decorations: DecorationSet, transaction: T
   transaction.mapping.maps.forEach((stepMap, index) => {
     const laterSteps = transaction.mapping.slice(index + 1);
 
-    stepMap.forEach((_oldStart: number, _oldEnd: number, newStart: number, newEnd: number) => {
+    stepMap.forEach((oldStart: number, oldEnd: number, newStart: number, newEnd: number) => {
       // Ranges are in the document as it was after this step: bring them to the final document, which
       // is what the (already mapped) decorations are in.
       const from = laterSteps.map(newStart, -1);
       const to = laterSteps.map(newEnd, 1);
 
-      for (const decoration of decorations.find(from, to)) {
-        const isInsertion = from === to;
-        const overlaps = isInsertion
-          ? decoration.from < from && from < decoration.to
-          : decoration.from < to && decoration.to > from;
+      // A deletion has no width in the new document, so it can't be told from an insertion by its
+      // range alone: the step's old range says whether anything was removed.
+      const removedContent = oldEnd > oldStart;
+      const inserted = to > from ? transaction.doc.textBetween(from, to) : "";
 
-        if (overlaps) {
+      // `find` includes decorations that merely touch the range, so edges are covered too.
+      for (const decoration of decorations.find(from, to)) {
+        if (editChangesWord(decoration, from, to, removedContent, inserted)) {
           touched.add(decoration);
         }
       }
@@ -116,13 +121,44 @@ function findDecorationsTouchedByEdit(decorations: DecorationSet, transaction: T
   return [...touched];
 }
 
+function editChangesWord(decoration: Decoration, from: number, to: number, removedContent: boolean, inserted: string): boolean {
+  const insideTheWord = decoration.from < from && to < decoration.to;
+  const overlapsTheWord = to > from && decoration.from < to && decoration.to > from;
+  if (insideTheWord || overlapsTheWord) {
+    return true;
+  }
+
+  // The edit sits against the word's edge. Removing text there cuts the word or joins it to its
+  // neighbour (a stray punctuation mark going too just costs a harmless re-check).
+  if (removedContent) {
+    return true;
+  }
+
+  // Typing there only matters if it adds to the word: a letter or digit does, a space or punctuation doesn't.
+  if (decoration.to === from) {
+    return wordCharacter.test(inserted.charAt(0));
+  }
+
+  if (decoration.from === to) {
+    return wordCharacter.test(inserted.charAt(inserted.length - 1));
+  }
+
+  return false;
+}
+
 /**
  * Forgets the stored issues whose underline an edit has removed, so the status bar's count and the
  * hover popover agree with what is actually underlined. Call after the document changes.
  */
 export function pruneEditedIssues(editor: Editor) {
   const storage = ensureGrammarStorage(editor);
-  const remaining = storage.issues.filter((issue) => getIssueRange(editor, issue.id) !== undefined);
+
+  // This runs after every edit, so read the surviving underlines once and check issues against that,
+  // rather than searching all the underlines again for each issue.
+  const underlined = new Set(
+    (grammarPluginKey.getState(editor.state)?.find() ?? []).map((decoration) => (decoration.spec as IssueDecorationSpec).issueId),
+  );
+  const remaining = storage.issues.filter((issue) => underlined.has(issue.id));
 
   if (remaining.length !== storage.issues.length) {
     storage.issues = remaining;

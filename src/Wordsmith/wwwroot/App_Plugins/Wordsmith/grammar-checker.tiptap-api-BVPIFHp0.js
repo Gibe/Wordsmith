@@ -1,6 +1,6 @@
 import { css as h } from "@umbraco-cms/backoffice/external/lit";
 import { UmbTiptapExtensionApiBase as p, Extension as g } from "@umbraco-cms/backoffice/tiptap";
-import { g as c, a as f, d as b, p as x, c as v, b as y } from "./grammar-checker.shared-BdkHj-7_.js";
+import { g as c, a as f, d as b, p as x, c as v, b as y } from "./grammar-checker.shared-Ddndz0Mi.js";
 import { a as w, g as E } from "./ignored-words.client-BLRJJaxB.js";
 import { i as m } from "./scan-result.utils-COXQOHlq.js";
 const C = "[data-grammar-issue-id]", I = 250, T = 5;
@@ -178,4 +178,4 @@ class O extends p {
 export {
   O as default
 };
-//# sourceMappingURL=grammar-checker.tiptap-api-DAm0FX5c.js.map
+//# sourceMappingURL=grammar-checker.tiptap-api-BVPIFHp0.js.map

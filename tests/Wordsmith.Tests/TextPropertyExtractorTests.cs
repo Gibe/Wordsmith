@@ -220,4 +220,59 @@ public class TextPropertyExtractorTests
 
         Assert.Null(Record.Exception(() => extractor.TryExtract(property, out _)));
     }
+
+    // A Block List item can hold a rich text field, which Umbraco stores as a {markup, blocks} envelope.
+    private const string BlockListWithRichTextObject = """
+        {"layout":{},"contentData":[{"contentTypeKey":"c1","key":"k1","values":[
+          {"alias":"richBody","value":{"markup":"<p>Embedded rich text inside a block.</p>","blocks":{"layout":{},"contentData":[],"settingsData":[],"expose":[]}}}
+        ]}],"settingsData":[],"expose":[]}
+        """;
+
+    [Fact]
+    public void ExtractAll_RichTextFieldInsideABlock_IsChecked_WhenStoredAsAnObject()
+    {
+        var extractor = new TextPropertyExtractor();
+        IProperty property = CreateProperty("blocks", "Umbraco.BlockList", BlockListWithRichTextObject);
+
+        ExtractedTextProperty found = Assert.Single(extractor.ExtractAll(property));
+
+        Assert.Equal("Embedded rich text inside a block.", found.PlainText);
+        Assert.Equal("blocks > block[0] > richBody", found.PropertyPath);
+    }
+
+    [Fact]
+    public void ExtractAll_RichTextFieldInsideABlock_IsChecked_WhenStoredAsAJsonString()
+    {
+        const string json = """
+            {"layout":{},"contentData":[{"contentTypeKey":"c1","key":"k1","values":[
+              {"alias":"richBody","value":"{\"markup\":\"<p>Embedded rich text inside a block.</p>\",\"blocks\":{\"layout\":{},\"contentData\":[],\"settingsData\":[],\"expose\":[]}}"}
+            ]}],"settingsData":[],"expose":[]}
+            """;
+        var extractor = new TextPropertyExtractor();
+        IProperty property = CreateProperty("blocks", "Umbraco.BlockList", json);
+
+        ExtractedTextProperty found = Assert.Single(extractor.ExtractAll(property));
+
+        Assert.Equal("Embedded rich text inside a block.", found.PlainText);
+    }
+
+    [Fact]
+    public void ExtractAll_BlocksNestedInsideARichTextFieldInsideABlock_AreChecked()
+    {
+        const string json = """
+            {"layout":{},"contentData":[{"contentTypeKey":"c1","key":"k1","values":[
+              {"alias":"richBody","value":{"markup":"<p>Outer markup with enough words.</p>","blocks":{"layout":{},
+                "contentData":[{"contentTypeKey":"c2","key":"k2","values":[{"alias":"caption","value":"A caption that is long enough to check."}]}],
+                "settingsData":[],"expose":[]}}}
+            ]}],"settingsData":[],"expose":[]}
+            """;
+        var extractor = new TextPropertyExtractor();
+        IProperty property = CreateProperty("blocks", "Umbraco.BlockList", json);
+
+        List<ExtractedTextProperty> found = extractor.ExtractAll(property).ToList();
+
+        Assert.Equal(
+            ["blocks > block[0] > richBody", "blocks > block[0] > richBody > block[0] > caption"],
+            found.Select(f => f.PropertyPath));
+    }
 }

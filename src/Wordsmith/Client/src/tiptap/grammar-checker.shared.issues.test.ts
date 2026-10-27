@@ -168,12 +168,65 @@ describe("editing underlined text", () => {
     expect(wordUnder(editor, compnay.id)).toBe("compnay");
   });
 
-  it("leaves the underline when the author types just before the word", () => {
+  it("leaves the underline when the author types punctuation just before the word", () => {
+    const { editor, servcie } = checked();
+
+    editor.view.dispatch(editor.state.tr.insertText("(", 24));
+
+    expect(wordUnder(editor, servcie.id)).toBe("servcie");
+  });
+
+  it("drops the underline when a letter is typed straight onto the end of the word", () => {
+    const { editor, compnay } = checked();
+
+    editor.view.dispatch(editor.state.tr.insertText("x", 23));
+
+    expect(getIssueRange(editor, compnay.id)).toBeUndefined();
+  });
+
+  it("drops the underline when a letter is typed straight onto the start of the word", () => {
     const { editor, servcie } = checked();
 
     editor.view.dispatch(editor.state.tr.insertText("x", 24));
 
+    expect(getIssueRange(editor, servcie.id)).toBeUndefined();
+  });
+
+  it("drops the underline when the last letter of the word is deleted", () => {
+    const { editor, compnay, servcie } = checked();
+
+    editor.view.dispatch(editor.state.tr.delete(22, 23));
+
+    expect(getIssueRange(editor, compnay.id)).toBeUndefined();
     expect(wordUnder(editor, servcie.id)).toBe("servcie");
+  });
+
+  it("drops the underline when the first letter of the word is deleted", () => {
+    const { editor, compnay, servcie } = checked();
+
+    editor.view.dispatch(editor.state.tr.delete(16, 17));
+
+    expect(getIssueRange(editor, compnay.id)).toBeUndefined();
+    expect(wordUnder(editor, servcie.id)).toBe("servcie");
+  });
+
+  it("drops both underlines when deleting the space between two flagged words joins them", () => {
+    const { editor, compnay, servcie } = checked();
+
+    editor.view.dispatch(editor.state.tr.delete(23, 24));
+
+    expect(getIssueRange(editor, compnay.id)).toBeUndefined();
+    expect(getIssueRange(editor, servcie.id)).toBeUndefined();
+  });
+
+  it("forgets the stored issue when only the last letter was deleted", () => {
+    const { editor, servcie } = checked();
+    const storage = () => (editor.storage as unknown as Record<string, { issues: Array<{ id: string }> }>).wordsmithGrammarChecker;
+
+    editor.view.dispatch(editor.state.tr.delete(22, 23));
+    pruneEditedIssues(editor);
+
+    expect(storage().issues.map((i) => i.id)).toEqual([servcie.id]);
   });
 
   it("keeps underlines on their words when text is added earlier in the field", () => {
