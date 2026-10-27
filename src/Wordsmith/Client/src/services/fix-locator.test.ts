@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyFixesToValues,
+  changedValues,
   describePropertyPath,
   findOccurrences,
   parsePropertyPath,
@@ -373,5 +374,44 @@ describe("what is left alone", () => {
     const result = applyFixesToValues([entry("title", "teh")], [fix("a", "not a path > x", "teh", "the", 0)]);
 
     expect(result.failed[0].reason).toBe("field-not-found");
+  });
+});
+
+describe("changedValues", () => {
+  it("returns each changed property once, with its new value", () => {
+    const input = [entry("title", "Our compnay"), entry("body", richText("<p>teh cat and teh dog</p>")), entry("other", "teh")];
+    const fixes = [
+      fix("a", "title", "compnay", "company", 0),
+      fix("b", "body", "teh", "the", 0),
+      fix("c", "body", "teh", "the", 1),
+    ];
+
+    const changed = changedValues(applyFixesToValues(input, fixes));
+
+    expect(changed).toEqual([
+      { alias: "title", value: "Our company" },
+      { alias: "body", value: richText("<p>the cat and the dog</p>") },
+    ]);
+  });
+
+  it("returns the property that holds a block when a fix is inside the block", () => {
+    const value = { layout: {}, contentData: [block("k0", entry("heading", "Our compnay"))], settingsData: [], expose: [] };
+
+    const changed = changedValues(applyFixesToValues([entry("blocks", value)], [fix("a", "blocks > block[0] > heading", "compnay", "company", 0)]));
+
+    expect(changed.map((c) => c.alias)).toEqual(["blocks"]);
+    expect((changed[0].value as { contentData: Array<{ values: Array<{ value: unknown }> }> }).contentData[0].values[0].value).toBe("Our company");
+  });
+
+  it("returns nothing when no fix applied", () => {
+    expect(changedValues(applyFixesToValues([entry("title", "all fine")], [fix("a", "title", "compnay", "company", 0)]))).toEqual([]);
+  });
+
+  it("returns the invariant value, not a culture-specific one with the same alias", () => {
+    const input = [entry("title", "Hej teh", { culture: "da-DK" }), entry("title", "Hello teh")];
+
+    const changed = changedValues(applyFixesToValues(input, [fix("a", "title", "teh", "the", 0)]));
+
+    expect(changed).toEqual([{ alias: "title", value: "Hello the" }]);
   });
 });

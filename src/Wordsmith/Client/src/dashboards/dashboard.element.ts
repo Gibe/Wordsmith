@@ -22,6 +22,7 @@ import {
   scanSite,
 } from "../services/grammar-checker.client.js";
 import { addIgnoredWord, getIgnoredWords } from "../services/ignored-words.client.js";
+import "../components/fix-bar.element.js";
 import type { AddFixDetail } from "../components/issues-table.element.js";
 import { isFixable, summariseChoices, toFixChoice, type FixChoice } from "../services/fix-basket.js";
 import { flattenIssues, withoutIssues, type IssueRow } from "../services/issue-rows.js";
@@ -408,19 +409,15 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
     }
 
     const { fixes, pages } = summariseChoices([...this._fixes.values()]);
-    const fixable = this._rows.filter((row) => isFixable(row.issue)).length;
 
     return html`
-      <div class="fix-bar" role="region" aria-label="Fixes to apply">
-        <span class="fix-count">
-          <strong>${fixes} of ${fixable}</strong> fix${fixable === 1 ? "" : "es"} added
-          <span class="muted">across ${pages} page${pages === 1 ? "" : "s"}</span>
-        </span>
-        <span class="actions">
-          <uui-button label="Clear all added fixes" look="outline" @click=${() => (this._fixes = new Map())}>Clear</uui-button>
-          <uui-button label="Review and apply the added fixes" look="primary" color="positive" @click=${() => this.#onApplyFixes()}>Review and apply</uui-button>
-        </span>
-      </div>
+      <wordsmith-fix-bar
+        .count=${fixes}
+        .total=${this._rows.filter((row) => isFixable(row.issue)).length}
+        .pages=${pages}
+        @clear=${() => (this._fixes = new Map())}
+        @apply=${() => this.#onApplyFixes()}
+      ></wordsmith-fix-bar>
     `;
   }
 
@@ -482,28 +479,6 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
         margin-top: var(--uui-size-space-4, 12px);
       }
 
-      /* Stays in view at the bottom of the scrolling page while fixes are being added. */
-      .fix-bar {
-        position: sticky;
-        bottom: 0;
-        z-index: 10;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: var(--uui-size-space-4, 12px);
-        margin-top: var(--uui-size-layout-1);
-        padding: var(--uui-size-space-4, 12px) var(--uui-size-space-5, 16px);
-        border: 1px solid var(--uui-color-border, #d6dde5);
-        border-radius: var(--uui-border-radius, 3px);
-        background: var(--uui-color-surface, #fff);
-        box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.12);
-      }
-
-      .fix-count .muted {
-        margin-left: var(--uui-size-space-2, 6px);
-        color: var(--uui-color-text-alt, #53606c);
-      }
 
       .scan-progress uui-progress-bar {
         margin-top: 8px;

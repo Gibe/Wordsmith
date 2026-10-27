@@ -38,4 +38,11 @@ export const manifests: Array<UmbExtensionManifest> = [
     type: "modal",
     element: () => import("./apply-fixes-modal.element.js"),
   },
+  {
+    // The lighter overlay on a node's Grammar tab. Its alias must match the modal token.
+    name: "Wordsmith Preview Fixes Modal",
+    alias: "Wordsmith.Modal.PreviewFixes",
+    type: "modal",
+    element: () => import("../workspace/preview-fixes-modal.element.js"),
+  },
 ];

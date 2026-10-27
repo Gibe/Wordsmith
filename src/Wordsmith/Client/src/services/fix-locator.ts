@@ -162,6 +162,19 @@ export function applyFixesToValues(values: ReadonlyArray<DocumentValue>, fixes: 
   return result;
 }
 
+/**
+ * The top-level properties the fixes changed, each with its new value, ready to set on an editor that is
+ * already open. (A fix inside a block changes the top-level property that holds the block.)
+ */
+export function changedValues(result: ApplyFixesResult): Array<{ alias: string; value: unknown }> {
+  const aliases = new Set(result.changes.map((change) => change.propertyPath.split(pathSeparator)[0]));
+
+  return [...aliases].flatMap((alias) => {
+    const entry = result.values.find((value) => value.alias === alias && isInvariant(value));
+    return entry ? [{ alias, value: entry.value }] : [];
+  });
+}
+
 // ---------------------------------------------------------------------------------------------------
 // Walking a path to a field
 

@@ -3,8 +3,8 @@ import { UmbModalBaseElement } from "@umbraco-cms/backoffice/modal";
 import { DocumentService, DocumentVariantStateModel, type DocumentResponseModel } from "@umbraco-cms/backoffice/external/backend-api";
 import { tryExecute, UmbApiError } from "@umbraco-cms/backoffice/resources";
 import { groupByPage, toFixRequest, type FixChoice } from "../services/fix-basket.js";
-import { applyFixesToValues, describePropertyPath, type ApplyFixesResult, type FieldChange } from "../services/fix-locator.js";
-import { afterParts, beforeParts, diffWords, trimContext, type DiffPart } from "../services/text-diff.js";
+import { applyFixesToValues, type ApplyFixesResult } from "../services/fix-locator.js";
+import "../components/field-change.element.js";
 import { wordsmithStyles } from "../components/wordsmith-styles.js";
 import type { ApplyFixesModalData, ApplyFixesModalValue } from "./apply-fixes-modal.token.js";
 
@@ -217,30 +217,6 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
       : { saved: true, published: true };
   }
 
-  #renderPart(part: DiffPart) {
-    return part.type === "del" ? html`<del>${part.text}</del>` : part.type === "ins" ? html`<ins>${part.text}</ins>` : part.text;
-  }
-
-  #renderChange(change: FieldChange) {
-    const parts = trimContext(diffWords(change.before, change.after), 8);
-
-    return html`
-      <div class="change">
-        <div class="field">${describePropertyPath(change.propertyPath)}</div>
-        <div class="pair">
-          <div>
-            <span class="label">Before</span>
-            <p class="diff">${beforeParts(parts).map((part) => this.#renderPart(part))}</p>
-          </div>
-          <div>
-            <span class="label">After</span>
-            <p class="diff">${afterParts(parts).map((part) => this.#renderPart(part))}</p>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
   #renderStateTag(page: PageEntry) {
     switch (page.state) {
       case "published":
@@ -292,7 +268,7 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
         </div>
 
         ${page.loadError ? html`<p class="note error">${page.loadError}</p>` : nothing}
-        ${changes.map((change) => this.#renderChange(change))}
+        ${changes.map((change) => html`<wordsmith-field-change class="change" .change=${change}></wordsmith-field-change>`)}
         ${changes.length > 0 ? this.#renderPublishNote(page) : nothing}
 
         ${failed.length > 0
@@ -397,49 +373,6 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
 
       .change + .change {
         margin-top: var(--uui-size-space-5, 16px);
-      }
-
-      .field {
-        font-size: 12px;
-        text-transform: uppercase;
-        color: var(--uui-color-text-alt, #53606c);
-        margin-bottom: var(--uui-size-space-2, 6px);
-      }
-
-      .pair {
-        display: grid;
-        gap: var(--uui-size-space-3, 8px);
-      }
-
-      .label {
-        display: block;
-        font-size: 12px;
-        font-weight: 700;
-        color: var(--uui-color-text-alt, #53606c);
-      }
-
-      .diff {
-        margin: 2px 0 0;
-        padding: var(--uui-size-space-3, 8px) var(--uui-size-space-4, 12px);
-        border-radius: var(--uui-border-radius, 3px);
-        background: var(--uui-color-surface-alt, #f3f5f7);
-        line-height: 1.6;
-        overflow-wrap: anywhere;
-      }
-
-      del {
-        background: var(--wordsmith-spelling-bg);
-        color: var(--wordsmith-flagged);
-        text-decoration: line-through;
-        border-radius: 2px;
-      }
-
-      ins {
-        background: var(--wordsmith-style-bg);
-        color: var(--wordsmith-suggested);
-        font-weight: 700;
-        text-decoration: none;
-        border-radius: 2px;
       }
 
       .note {

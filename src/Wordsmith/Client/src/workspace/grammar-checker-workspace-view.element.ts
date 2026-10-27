@@ -7,14 +7,22 @@ import {
   state,
 } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin } from "@umbraco-cms/backoffice/element-api";
-import { UMB_DOCUMENT_WORKSPACE_CONTEXT } from "@umbraco-cms/backoffice/document";
+import { UMB_DOCUMENT_WORKSPACE_CONTEXT, type UmbDocumentWorkspaceContext } from "@umbraco-cms/backoffice/document";
+import { umbOpenModal } from "@umbraco-cms/backoffice/modal";
+import { UMB_NOTIFICATION_CONTEXT } from "@umbraco-cms/backoffice/notification";
+import { UmbVariantId } from "@umbraco-cms/backoffice/variant";
 import type { ScanResult } from "../services/grammar-checker.types.js";
 import { scanNode } from "../services/grammar-checker.client.js";
 import { addIgnoredWord, getIgnoredWords } from "../services/ignored-words.client.js";
-import { flattenIssues, type IssueRow } from "../services/issue-rows.js";
+import "../components/fix-bar.element.js";
+import type { AddFixDetail } from "../components/issues-table.element.js";
+import { applyFixesToValues, changedValues } from "../services/fix-locator.js";
+import { isFixable, toFixChoice, toFixRequest, type FixChoice } from "../services/fix-basket.js";
+import { flattenIssues, withoutIssues, type IssueRow } from "../services/issue-rows.js";
 import { withoutIgnoredWord } from "../services/scan-result.utils.js";
 import "../components/issues-table.element.js";
 import { wordsmithStyles } from "../components/wordsmith-styles.js";
+import { WORDSMITH_PREVIEW_FIXES_MODAL } from "./preview-fixes-modal.token.js";
 
 // Bump this version whenever the ScanResult/GrammarIssue shape changes in a way that would make
 // an old cached entry render incorrectly (e.g. renamed/re-valued fields) - it invalidates any
@@ -61,6 +69,13 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
   @state()
   private _canManageIgnoredWords = false;
 
+  // The fixes the user has added, keyed by results-table row id.
+  @state()
+  private _fixes: ReadonlyMap<string, FixChoice> = new Map();
+
+  // The open document's editor state: its current values, including edits that aren't saved yet.
+  #workspace?: UmbDocumentWorkspaceContext;
+
   override async connectedCallback(): Promise<void> {
     super.connectedCallback();
 
@@ -70,6 +85,7 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
       .catch(() => undefined);
 
     const workspace = await this.getContext(UMB_DOCUMENT_WORKSPACE_CONTEXT);
+    this.#workspace = workspace;
     this._contentKey = workspace?.getUnique()?.toString();
 
     // The workspace view is torn down and rebuilt each time its tab is switched away from and
@@ -84,6 +100,18 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
   #setResult(result?: ScanResult) {
     this._result = result;
     this._rows = flattenIssues(result);
+
+    // A fix for an issue that is no longer in the results (ignored, or applied) has nothing to apply to.
+    const stillThere = new Set(this._rows.map((row) => row.id));
+    if ([...this._fixes.keys()].some((id) => !stillThere.has(id))) {
+      this._fixes = new Map([...this._fixes].filter(([id]) => stillThere.has(id)));
+    }
+  }
+
+  /** A new scan means new issues: the basket belongs to the results it was filled from. */
+  #startFromScratch(result?: ScanResult) {
+    this._fixes = new Map();
+    this.#setResult(result);
   }
 
   #onClickScan = async () => {
@@ -100,7 +128,7 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
     const timer = setInterval(() => (this._elapsedSeconds = Math.round((Date.now() - startedAt) / 1000)), 1000);
 
     try {
-      this.#setResult(await scanNode(this._contentKey));
+      this.#startFromScratch(await scanNode(this._contentKey));
       this._scannedAt = new Date().toISOString();
       this.#saveStoredScan(this._result!, this._scannedAt);
     } catch (error) {
@@ -122,6 +150,59 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
       }
     } catch (error) {
       this._error = error instanceof Error ? error.message : "The word could not be ignored.";
+    }
+  }
+
+  #onAddFix(detail: AddFixDetail) {
+    this._fixes = new Map(this._fixes).set(detail.row.id, toFixChoice(detail.row, detail.suggestion));
+  }
+
+  #onRemoveFix(rowId: string) {
+    const next = new Map(this._fixes);
+    next.delete(rowId);
+    this._fixes = next;
+  }
+
+  async #notify(color: "positive" | "warning", message: string) {
+    const notifications = await this.getContext(UMB_NOTIFICATION_CONTEXT);
+    notifications?.peek(color, { data: { message } });
+  }
+
+  /**
+   * Puts the added fixes into the open editor, as changes the author then saves or publishes with the page's
+   * own buttons. That keeps their unsaved edits, and leaves saving, validation and permissions to Umbraco.
+   */
+  async #onApplyFixes() {
+    const workspace = this.#workspace;
+    const fixes = [...this._fixes.values()];
+    if (!workspace || fixes.length === 0) {
+      return;
+    }
+
+    // Fixes apply to what is in the editor now, which may differ from the saved page the scan read.
+    const result = applyFixesToValues(workspace.getValues() ?? [], fixes.map(toFixRequest));
+
+    try {
+      await umbOpenModal(this, WORDSMITH_PREVIEW_FIXES_MODAL, { data: { changes: result.changes, failed: result.failed } });
+    } catch {
+      return; // Cancelled: nothing was changed.
+    }
+
+    for (const { alias, value } of changedValues(result)) {
+      await workspace.setPropertyValue(alias, value, UmbVariantId.CreateInvariant());
+    }
+
+    if (this._result && this._scannedAt && result.applied.length > 0) {
+      this.#setResult(withoutIssues(this._result, new Set(result.applied)));
+      this.#saveStoredScan(this._result, this._scannedAt);
+    }
+
+    const count = result.applied.length;
+    if (count > 0) {
+      void this.#notify(
+        "positive",
+        `Applied ${count} fix${count === 1 ? "" : "es"} to the editor. Save or publish the page to keep ${count === 1 ? "it" : "them"}.`,
+      );
     }
   }
 
@@ -176,9 +257,13 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
           : this._rows.length === 0
             ? html`<p class="note">No spelling or grammar issues found on this page.</p>`
             : html`<wordsmith-issues-table
+                show-fixes
                 ?can-ignore=${this._canManageIgnoredWords}
                 .rows=${this._rows}
+                .fixes=${new Map([...this._fixes].map(([id, choice]) => [id, choice.suggestion]))}
                 @ignore-word=${(event: CustomEvent<string>) => this.#onIgnoreWord(event.detail)}
+                @add-fix=${(event: CustomEvent<AddFixDetail>) => this.#onAddFix(event.detail)}
+                @remove-fix=${(event: CustomEvent<string>) => this.#onRemoveFix(event.detail)}
               ></wordsmith-issues-table>`}
       </uui-box>
     `;
@@ -225,6 +310,12 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
           `
         : nothing}
       ${this.#renderResults()}
+      <wordsmith-fix-bar
+        .count=${this._fixes.size}
+        .total=${this._rows.filter((row) => isFixable(row.issue)).length}
+        @clear=${() => (this._fixes = new Map())}
+        @apply=${() => this.#onApplyFixes()}
+      ></wordsmith-fix-bar>
     `;
   }
 
