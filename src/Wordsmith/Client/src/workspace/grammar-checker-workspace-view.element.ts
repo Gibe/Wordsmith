@@ -153,6 +153,14 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
     }
   }
 
+  #onAddFixes(details: Array<AddFixDetail>) {
+    const next = new Map(this._fixes);
+    for (const detail of details) {
+      next.set(detail.row.id, toFixChoice(detail.row, detail.suggestion));
+    }
+    this._fixes = next;
+  }
+
   #onAddFix(detail: AddFixDetail) {
     this._fixes = new Map(this._fixes).set(detail.row.id, toFixChoice(detail.row, detail.suggestion));
   }
@@ -263,6 +271,7 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
                 .fixes=${new Map([...this._fixes].map(([id, choice]) => [id, choice.suggestion]))}
                 @ignore-word=${(event: CustomEvent<string>) => this.#onIgnoreWord(event.detail)}
                 @add-fix=${(event: CustomEvent<AddFixDetail>) => this.#onAddFix(event.detail)}
+                @add-fixes=${(event: CustomEvent<Array<AddFixDetail>>) => this.#onAddFixes(event.detail)}
                 @remove-fix=${(event: CustomEvent<string>) => this.#onRemoveFix(event.detail)}
               ></wordsmith-issues-table>`}
       </uui-box>

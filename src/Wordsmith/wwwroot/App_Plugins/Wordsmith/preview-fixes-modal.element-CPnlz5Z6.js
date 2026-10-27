@@ -1,6 +1,6 @@
 import { nothing as p, html as o, css as h, customElement as m } from "@umbraco-cms/backoffice/external/lit";
 import { UmbModalBaseElement as g } from "@umbraco-cms/backoffice/modal";
-import "./field-change.element-CPL2r07G.js";
+import "./field-change.element-DXy28TWX.js";
 import { w as v } from "./wordsmith-styles-DOm0LlAo.js";
 var f = Object.getOwnPropertyDescriptor, u = (e) => {
   throw TypeError(e);
@@ -82,4 +82,4 @@ export {
   r as WordsmithPreviewFixesModalElement,
   E as default
 };
-//# sourceMappingURL=preview-fixes-modal.element-3FtjThhw.js.map
+//# sourceMappingURL=preview-fixes-modal.element-CPnlz5Z6.js.map

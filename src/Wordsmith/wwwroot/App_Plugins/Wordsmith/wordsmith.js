@@ -27,7 +27,7 @@ const e = [
     name: "Wordsmith Scan Dashboard",
     alias: "Wordsmith.Dashboard",
     type: "dashboard",
-    element: () => import("./dashboard.element-DNCX_41g.js"),
+    element: () => import("./dashboard.element-BAaa_ut5.js"),
     weight: 20,
     meta: {
       label: "Scan",
@@ -39,7 +39,7 @@ const e = [
     name: "Wordsmith Settings Dashboard",
     alias: "Wordsmith.Dashboard.Settings",
     type: "dashboard",
-    element: () => import("./settings-dashboard.element-CtfUn7_X.js"),
+    element: () => import("./settings-dashboard.element-B3bM-qqq.js"),
     weight: 10,
     meta: {
       label: "Settings",
@@ -52,21 +52,21 @@ const e = [
     name: "Wordsmith Apply Fixes Modal",
     alias: "Wordsmith.Modal.ApplyFixes",
     type: "modal",
-    element: () => import("./apply-fixes-modal.element-ZYKBolAJ.js")
+    element: () => import("./apply-fixes-modal.element-CKBpFAYQ.js")
   },
   {
     // The lighter overlay on a node's Grammar tab. Its alias must match the modal token.
     name: "Wordsmith Preview Fixes Modal",
     alias: "Wordsmith.Modal.PreviewFixes",
     type: "modal",
-    element: () => import("./preview-fixes-modal.element-3FtjThhw.js")
+    element: () => import("./preview-fixes-modal.element-CPnlz5Z6.js")
   }
 ], s = [
   {
     type: "workspaceView",
     name: "Wordsmith Workspace View",
     alias: "Wordsmith.WorkspaceView.NodeScan",
-    element: () => import("./grammar-checker-workspace-view.element-CReZER92.js"),
+    element: () => import("./grammar-checker-workspace-view.element-BFFyFP2E.js"),
     weight: 50,
     meta: {
       label: "Grammar",

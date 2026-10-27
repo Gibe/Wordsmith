@@ -38,6 +38,8 @@ export interface ScanResult {
   totalIssues: number;
   pages: Array<PageScanResult>;
   warnings: Array<string>;
+  /** Set when only the pages edited since the previous report were checked again: how many that was. */
+  nodesRechecked?: number | null;
 }
 
 export interface ScanReportSummary {

@@ -13,6 +13,13 @@ export class WordsmithFieldChangeElement extends UmbElementMixin(LitElement) {
   @property({ attribute: false })
   public change?: FieldChange;
 
+  /** Show a button that asks for this change to be left out. Emits `remove`. */
+  @property({ type: Boolean })
+  public removable = false;
+
+  @property({ type: Boolean })
+  public disabled = false;
+
   #renderPart(part: DiffPart) {
     return part.type === "del" ? html`<del>${part.text}</del>` : part.type === "ins" ? html`<ins>${part.text}</ins>` : part.text;
   }
@@ -25,7 +32,19 @@ export class WordsmithFieldChangeElement extends UmbElementMixin(LitElement) {
     const parts = trimContext(diffWords(this.change.before, this.change.after), 8);
 
     return html`
-      <div class="field">${describePropertyPath(this.change.propertyPath)}</div>
+      <div class="header">
+        <span class="field">${describePropertyPath(this.change.propertyPath)}</span>
+        ${this.removable
+          ? html`<uui-button
+              compact
+              look="default"
+              label=${`Leave out the change to ${describePropertyPath(this.change.propertyPath)}`}
+              title="Leave this change out of this apply"
+              ?disabled=${this.disabled}
+              @click=${() => this.dispatchEvent(new CustomEvent("remove"))}
+            ><uui-icon name="icon-wrong"></uui-icon></uui-button>`
+          : nothing}
+      </div>
       <div class="pair">
         <div>
           <span class="label">Before</span>
@@ -46,11 +65,18 @@ export class WordsmithFieldChangeElement extends UmbElementMixin(LitElement) {
         display: block;
       }
 
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--uui-size-space-3, 8px);
+        margin-bottom: var(--uui-size-space-2, 6px);
+      }
+
       .field {
         font-size: 12px;
         text-transform: uppercase;
         color: var(--uui-color-text-alt, #53606c);
-        margin-bottom: var(--uui-size-space-2, 6px);
       }
 
       .pair {

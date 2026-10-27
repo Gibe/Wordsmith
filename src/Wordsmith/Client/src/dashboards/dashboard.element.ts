@@ -120,7 +120,11 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
     }
   }
 
-  #onClickScan = async (event: Event) => {
+  #onClickScan = (event: Event) => this.#runScan(event, false);
+
+  #onClickScanChanges = (event: Event) => this.#runScan(event, true);
+
+  async #runScan(event: Event, changesOnly: boolean) {
     const buttonElement = event.currentTarget as HTMLElement & { state?: string };
     buttonElement.state = "waiting";
     this._isLoading = true;
@@ -149,7 +153,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
     }, 1000);
 
     try {
-      this.#startFromScratch(await scanSite(scanId));
+      this.#startFromScratch(await scanSite(scanId, changesOnly));
       await this.#loadHistory(false);
       buttonElement.state = "success";
     } catch (error) {
@@ -159,7 +163,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
       clearInterval(pollTimer);
       this._isLoading = false;
     }
-  };
+  }
 
   #onClickOpenReport = async (event: Event, reportId: string) => {
     const buttonElement = event.currentTarget as HTMLElement & { state?: string };
@@ -218,6 +222,14 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
 
   #onAddFix(detail: AddFixDetail) {
     this._fixes = new Map(this._fixes).set(detail.row.id, toFixChoice(detail.row, detail.suggestion));
+  }
+
+  #onAddFixes(details: Array<AddFixDetail>) {
+    const next = new Map(this._fixes);
+    for (const detail of details) {
+      next.set(detail.row.id, toFixChoice(detail.row, detail.suggestion));
+    }
+    this._fixes = next;
   }
 
   #onRemoveFix(rowId: string) {
@@ -305,6 +317,9 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
       <div class="report-meta">
         <span>${this.#isLatestReport() ? "Viewing latest saved report" : "Viewing historical report"}</span>
         ${this._result.createdAt ? html`<span>Scanned ${this.#formatDate(this._result.createdAt)}</span>` : nothing}
+        ${typeof this._result.nodesRechecked === "number"
+          ? html`<span>Rechecked ${this._result.nodesRechecked} of ${this._result.totalNodesScanned} pages (those edited since the report before it); the rest are carried over.</span>`
+          : nothing}
       </div>
       <div class="summary-grid">
         <div class="summary-card">
@@ -361,6 +376,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
                 .fixes=${new Map([...this._fixes].map(([id, choice]) => [id, choice.suggestion]))}
                 @ignore-word=${(event: CustomEvent<string>) => this.#onIgnoreWord(event.detail)}
                 @add-fix=${(event: CustomEvent<AddFixDetail>) => this.#onAddFix(event.detail)}
+                @add-fixes=${(event: CustomEvent<Array<AddFixDetail>>) => this.#onAddFixes(event.detail)}
                 @remove-fix=${(event: CustomEvent<string>) => this.#onRemoveFix(event.detail)}
               ></wordsmith-issues-table>`}
       </uui-box>
@@ -439,6 +455,13 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
             ?disabled=${this._isLoading}
             @click=${this.#onClickScan}
           >Scan Site</uui-button>
+          <uui-button
+            label="Scan only pages changed since the last scan"
+            look="secondary"
+            title="Checks only pages edited since the latest report, so it's much quicker and uses fewer AI calls. Use Scan Site after changing your style guide or AI profile."
+            ?disabled=${this._isLoading || this._history.length === 0}
+            @click=${this.#onClickScanChanges}
+          >Scan changes</uui-button>
           <uui-button
             label="Export report"
             look="secondary"

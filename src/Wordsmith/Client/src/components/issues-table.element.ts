@@ -31,7 +31,9 @@ function slug(value: string): string {
  *
  * It only reports what the reader asks for, and its parent does the work:
  * - `ignore-word` (detail: the flagged word) when an admin clicks "Ignore word";
- * - `add-fix` (detail: `AddFixDetail`) and `remove-fix` (detail: the row id) when fixes are shown.
+ * - `add-fix` (detail: `AddFixDetail`) and `remove-fix` (detail: the row id) when fixes are shown;
+ * - `add-fixes` (detail: `Array<AddFixDetail>`) for the "Add all" buttons: every fix not yet added, for the
+ *   whole report or for one page.
  */
 @customElement("wordsmith-issues-table")
 export class WordsmithIssuesTableElement extends UmbElementMixin(LitElement) {
@@ -60,11 +62,22 @@ export class WordsmithIssuesTableElement extends UmbElementMixin(LitElement) {
   @state()
   private _page = 1;
 
+  // The rows each page could have a fix added for, so a page's "Add all" knows whether it's worth showing.
+  #fixableByPage: ReadonlyMap<string, Array<IssueRow>> = new Map();
+
   // The suggestion picked for a row that hasn't been added yet.
   @state()
   private _choices: ReadonlyMap<string, string> = new Map();
 
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    if (changed.has("rows")) {
+      const byPage = new Map<string, Array<IssueRow>>();
+      for (const row of this.rows.filter((candidate) => isFixable(candidate.issue))) {
+        byPage.set(row.pageId, [...(byPage.get(row.pageId) ?? []), row]);
+      }
+      this.#fixableByPage = byPage;
+    }
+
     if (changed.has("rows") || changed.has("pageSize")) {
       // Rows change when a word is ignored or a new report is opened: stay on the same page where
       // there is one, rather than jumping back to the start or stranding the reader past the end.
@@ -84,6 +97,20 @@ export class WordsmithIssuesTableElement extends UmbElementMixin(LitElement) {
     const suggestions = suggestionsFor(row.issue);
     const chosen = this.fixes.get(row.id) ?? this._choices.get(row.id);
     return chosen && suggestions.includes(chosen) ? chosen : suggestions[0];
+  }
+
+  /** The fixes still to add among `rows`, each with the suggestion currently chosen for it. */
+  #notYetAdded(rows: ReadonlyArray<IssueRow>): Array<AddFixDetail> {
+    return rows
+      .filter((row) => isFixable(row.issue) && !this.fixes.has(row.id))
+      .map((row) => ({ row, suggestion: this.#chosenSuggestion(row) }));
+  }
+
+  #addAll(rows: ReadonlyArray<IssueRow>) {
+    const details = this.#notYetAdded(rows);
+    if (details.length > 0) {
+      this.#emit<Array<AddFixDetail>>("add-fixes", details);
+    }
   }
 
   #onChooseSuggestion(row: IssueRow, suggestion: string) {
@@ -145,6 +172,38 @@ export class WordsmithIssuesTableElement extends UmbElementMixin(LitElement) {
     `;
   }
 
+  // A row above a page's first issue, with the page's name and a button that adds every fix on that page.
+  #renderPageGroupRow(row: IssueRow) {
+    const pageRows = this.#fixableByPage.get(row.pageId) ?? [];
+    if (!this.showFixes || pageRows.length < 2) {
+      return nothing;
+    }
+
+    const remaining = this.#notYetAdded(pageRows).length;
+
+    return html`
+      <uui-table-row class="page-group">
+        <uui-table-cell><a href=${row.editPath}>${row.pageName}</a></uui-table-cell>
+        <uui-table-cell></uui-table-cell>
+        <uui-table-cell></uui-table-cell>
+        <uui-table-cell></uui-table-cell>
+        <uui-table-cell></uui-table-cell>
+        <uui-table-cell></uui-table-cell>
+        <uui-table-cell></uui-table-cell>
+        <uui-table-cell class="actions">
+          <uui-button
+            compact
+            look="outline"
+            color="positive"
+            label=${`Add all the fixes on ${row.pageName}`}
+            ?disabled=${remaining === 0}
+            @click=${() => this.#addAll(pageRows)}
+          >${remaining === 0 ? "All added" : `Add all ${remaining}`}</uui-button>
+        </uui-table-cell>
+      </uui-table-row>
+    `;
+  }
+
   #renderRow(row: IssueRow) {
     const { issue } = row;
 
@@ -159,6 +218,25 @@ export class WordsmithIssuesTableElement extends UmbElementMixin(LitElement) {
         <uui-table-cell class="message">${issue.message}</uui-table-cell>
         ${this.canIgnore || this.showFixes ? this.#renderActions(row) : nothing}
       </uui-table-row>
+    `;
+  }
+
+  #renderActionsHead() {
+    const remaining = this.showFixes ? this.#notYetAdded(this.rows).length : 0;
+
+    return html`
+      <uui-table-head-cell class="actions">
+        ${this.showFixes && this.#fixableByPage.size > 0
+          ? html`<uui-button
+              compact
+              look="outline"
+              color="positive"
+              label="Add all the fixes in this report"
+              ?disabled=${remaining === 0}
+              @click=${() => this.#addAll(this.rows)}
+            >${remaining === 0 ? "All added" : `Add all ${remaining}`}</uui-button>`
+          : nothing}
+      </uui-table-head-cell>
     `;
   }
 
@@ -182,9 +260,12 @@ export class WordsmithIssuesTableElement extends UmbElementMixin(LitElement) {
           <uui-table-head-cell>Flagged</uui-table-head-cell>
           <uui-table-head-cell>Suggestion</uui-table-head-cell>
           <uui-table-head-cell>Message</uui-table-head-cell>
-          ${this.canIgnore || this.showFixes ? html`<uui-table-head-cell></uui-table-head-cell>` : nothing}
+          ${this.canIgnore || this.showFixes ? this.#renderActionsHead() : nothing}
         </uui-table-head>
-        ${pageSlice(this.rows, current, this.pageSize).map((row) => this.#renderRow(row))}
+        ${pageSlice(this.rows, current, this.pageSize).map((row, index, shown) => html`
+          ${this.showPage && (index === 0 || shown[index - 1].pageId !== row.pageId) ? this.#renderPageGroupRow(row) : nothing}
+          ${this.#renderRow(row)}
+        `)}
       </uui-table>
       ${pages > 1
         ? html`
@@ -244,8 +325,8 @@ export class WordsmithIssuesTableElement extends UmbElementMixin(LitElement) {
         white-space: nowrap;
       }
 
-      .actions uui-button + uui-button {
-        margin-left: var(--uui-size-space-2, 6px);
+      .page-group {
+        background: var(--uui-color-surface-alt, #f3f5f7);
       }
 
       uui-select {

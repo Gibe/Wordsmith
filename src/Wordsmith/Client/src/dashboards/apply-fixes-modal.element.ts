@@ -3,7 +3,7 @@ import { UmbModalBaseElement } from "@umbraco-cms/backoffice/modal";
 import { DocumentService, DocumentVariantStateModel, type DocumentResponseModel } from "@umbraco-cms/backoffice/external/backend-api";
 import { tryExecute, UmbApiError } from "@umbraco-cms/backoffice/resources";
 import { groupByPage, toFixRequest, type FixChoice } from "../services/fix-basket.js";
-import { applyFixesToValues, type ApplyFixesResult } from "../services/fix-locator.js";
+import { applyFixesToValues, describePropertyPath, type ApplyFixesResult, type FieldChange } from "../services/fix-locator.js";
 import "../components/field-change.element.js";
 import { wordsmithStyles } from "../components/wordsmith-styles.js";
 import type { ApplyFixesModalData, ApplyFixesModalValue } from "./apply-fixes-modal.token.js";
@@ -31,6 +31,8 @@ interface PageEntry {
   loadError?: string;
   document?: DocumentResponseModel;
   result?: ApplyFixesResult;
+  /** What every fix on the page would do, before the user left any out: where "Put back" gets its fields from. */
+  fullResult?: ApplyFixesResult;
   state: PageState;
   publish: PublishPlan;
   outcome?: PageOutcome;
@@ -90,6 +92,10 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
   @state()
   private _excluded: ReadonlySet<string> = new Set();
 
+  // Fixes left out one field at a time with the x on a Before/After block (all the fixes on that field go).
+  @state()
+  private _leftOut: ReadonlySet<string> = new Set();
+
   #started = false;
 
   protected override updated(): void {
@@ -123,7 +129,8 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
         }
 
         page.document = data;
-        page.result = applyFixesToValues(data.values, page.choices.map(toFixRequest));
+        page.fullResult = applyFixesToValues(data.values, page.choices.map(toFixRequest));
+        page.result = page.fullResult;
         Object.assign(page, planPublishing(data));
       }),
     );
@@ -154,7 +161,10 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
 
     const value: ApplyFixesModalValue = {
       appliedIds: pages.filter((page) => page.outcome?.saved).flatMap((page) => page.result?.applied ?? []),
-      excludedIds: this._pages.filter((page) => this._excluded.has(page.pageId)).flatMap((page) => page.choices.map((choice) => choice.id)),
+      excludedIds: [
+        ...this._pages.filter((page) => this._excluded.has(page.pageId)).flatMap((page) => page.choices.map((choice) => choice.id)),
+        ...this._leftOut,
+      ],
       savedPages: pages.filter((page) => page.outcome?.saved).length,
       publishedPages: pages.filter((page) => page.outcome?.published).length,
       failedPages: pages
@@ -220,6 +230,49 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
     return published.error
       ? { saved: true, published: false, error: `Saved, but publishing failed: ${describeError(published.error)}` }
       : { saved: true, published: true };
+  }
+
+  #fieldChoices(page: PageEntry, propertyPath: string): Array<FixChoice> {
+    return page.choices.filter((choice) => choice.propertyPath === propertyPath);
+  }
+
+  /** Works out again what a page's remaining fixes do, now that some have been left out. */
+  #recompute(page: PageEntry) {
+    if (page.document) {
+      page.result = applyFixesToValues(
+        page.document.values,
+        page.choices.filter((choice) => !this._leftOut.has(choice.id)).map(toFixRequest),
+      );
+    }
+  }
+
+  #leaveOutField(page: PageEntry, propertyPath: string) {
+    const next = new Set(this._leftOut);
+    this.#fieldChoices(page, propertyPath).forEach((choice) => next.add(choice.id));
+    this._leftOut = next;
+    this.#recompute(page);
+    this._pages = [...this._pages];
+  }
+
+  #putFieldBack(page: PageEntry, propertyPath: string) {
+    const next = new Set(this._leftOut);
+    this.#fieldChoices(page, propertyPath).forEach((choice) => next.delete(choice.id));
+    this._leftOut = next;
+    this.#recompute(page);
+    this._pages = [...this._pages];
+  }
+
+  /** The fields of this page that were changed by a fix the user has since left out. */
+  #leftOutFields(page: PageEntry): Array<FieldChange> {
+    return (page.fullResult?.changes ?? []).filter((change) => {
+      const choices = this.#fieldChoices(page, change.propertyPath);
+      return choices.length > 0 && choices.every((choice) => this._leftOut.has(choice.id));
+    });
+  }
+
+  /** A page whose every fix was left out field by field: its box has nothing left to show. */
+  #isEmptied(page: PageEntry): boolean {
+    return page.choices.length > 0 && page.choices.every((choice) => this._leftOut.has(choice.id));
   }
 
   #exclude(pageId: string) {
@@ -292,7 +345,15 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
         ><uui-icon name="icon-wrong"></uui-icon></uui-button>
 
         ${page.loadError ? html`<p class="note error">${page.loadError}</p>` : nothing}
-        ${changes.map((change) => html`<wordsmith-field-change class="change" .change=${change}></wordsmith-field-change>`)}
+        ${changes.map(
+          (change) => html`<wordsmith-field-change
+            class="change"
+            removable
+            .change=${change}
+            ?disabled=${this._saving !== undefined}
+            @remove=${() => this.#leaveOutField(page, change.propertyPath)}
+          ></wordsmith-field-change>`,
+        )}
         ${changes.length > 0 ? this.#renderPublishNote(page) : nothing}
 
         ${failed.length > 0
@@ -317,12 +378,16 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
     const pageCount = this.#pagesWithChanges.length;
 
     const removed = this._pages.filter((page) => this._excluded.has(page.pageId));
+    const shown = this._pages.filter((page) => !this._excluded.has(page.pageId) && !this.#isEmptied(page));
+    const leftOutFields = this._pages
+      .filter((page) => !this._excluded.has(page.pageId))
+      .flatMap((page) => this.#leftOutFields(page).map((change) => ({ page, change })));
 
     return html`
       <p class="summary">
         ${changeCount === 0
-          ? removed.length > 0 && removed.length === this._pages.length
-            ? "You've left every page out of this apply."
+          ? shown.length === 0 && removed.length + leftOutFields.length > 0
+            ? "You've left everything out of this apply."
             : "None of these fixes can be applied automatically."
           : html`<strong>${changeCount}</strong> fix${changeCount === 1 ? "" : "es"} will change <strong>${pageCount}</strong>
               page${pageCount === 1 ? "" : "s"}. Check the changes, then save.`}
@@ -330,8 +395,8 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
       ${this._saving
         ? html`<p class="status loading"><uui-loader-circle></uui-loader-circle> Saving page ${Math.min(this._saving.done + 1, this._saving.total)} of ${this._saving.total}...</p>`
         : nothing}
-      ${this._pages.filter((page) => !this._excluded.has(page.pageId)).map((page) => this.#renderPage(page))}
-      ${removed.length > 0
+      ${shown.map((page) => this.#renderPage(page))}
+      ${removed.length + leftOutFields.length > 0
         ? html`
             <div class="removed">
               <strong>Left out of this apply</strong>
@@ -341,6 +406,14 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
                     <li>
                       ${page.pageName}
                       <uui-button compact look="outline" label=${`Put ${page.pageName} back`} ?disabled=${this._saving !== undefined} @click=${() => this.#restore(page.pageId)}>Put back</uui-button>
+                    </li>
+                  `,
+                )}
+                ${leftOutFields.map(
+                  ({ page, change }) => html`
+                    <li>
+                      ${page.pageName}: ${describePropertyPath(change.propertyPath)}
+                      <uui-button compact look="outline" label=${`Put the change to ${describePropertyPath(change.propertyPath)} back`} ?disabled=${this._saving !== undefined} @click=${() => this.#putFieldBack(page, change.propertyPath)}>Put back</uui-button>
                     </li>
                   `,
                 )}

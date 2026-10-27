@@ -1,6 +1,6 @@
 import { LitElement as E, html as a, nothing as c, css as S, state as l, customElement as $ } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin as k } from "@umbraco-cms/backoffice/element-api";
-import { b as I } from "./grammar-checker.client-CbvyylW0.js";
+import { b as I } from "./grammar-checker.client-B9mBlS1S.js";
 import { a as A, g as C, r as G } from "./ignored-words.client-BLRJJaxB.js";
 import { w as L } from "./wordsmith-styles-DOm0LlAo.js";
 var P = Object.defineProperty, D = Object.getOwnPropertyDescriptor, f = (r) => {
@@ -202,4 +202,4 @@ export {
   t as WordsmithSettingsDashboardElement,
   N as default
 };
-//# sourceMappingURL=settings-dashboard.element-CtfUn7_X.js.map
+//# sourceMappingURL=settings-dashboard.element-B3bM-qqq.js.map

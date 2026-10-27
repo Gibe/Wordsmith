@@ -16,8 +16,16 @@ const grammarStatusEndpoint = "/umbraco/wordsmith/api/v1/grammar-status";
  * Scans the whole site. Pass a `scanId` (see `newScanId`) to be able to follow the scan's progress with
  * `getScanProgress` while this request is still running.
  */
-export async function scanSite(scanId?: string): Promise<ScanResult> {
-  const response = await backofficeFetch(scanId ? `${scanEndpoint}?scanId=${encodeURIComponent(scanId)}` : scanEndpoint, {
+export async function scanSite(scanId?: string, changesOnly = false): Promise<ScanResult> {
+  const query = new URLSearchParams();
+  if (scanId) {
+    query.set("scanId", scanId);
+  }
+  if (changesOnly) {
+    query.set("changesOnly", "true");
+  }
+
+  const response = await backofficeFetch(query.size > 0 ? `${scanEndpoint}?${query}` : scanEndpoint, {
     method: "GET",
   });
 
