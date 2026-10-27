@@ -184,7 +184,8 @@ public class ContentScanService : IContentScanService
             field.SpellingIssues.AddRange(
                 _spellCheckService
                     .Check(field.Text, null)
-                    .Select(issue => MapSpellingIssue(issue, field.Extracted.PropertyPath)));
+                    .Select(issue => MapSpellingIssue(issue, field.Extracted.PropertyPath)
+                        .WithOccurrenceIndex(IssueLocation.OccurrenceIndexOf(field.Text, issue.Word, issue.Offset))));
         }
         catch (Exception exception)
         {
@@ -224,9 +225,10 @@ public class ContentScanService : IContentScanService
             field.GrammarIssues.AddRange(
                 IgnoredWordFilter
                     .RemoveIgnoredSpelling(grammarIssues, _ignoredWordStore)
-                    .Select(issue => string.IsNullOrEmpty(issue.PropertyAlias)
-                        ? issue.WithPropertyAlias(field.Extracted.PropertyPath)
-                        : issue));
+                    .Select(issue => (string.IsNullOrEmpty(issue.PropertyAlias)
+                            ? issue.WithPropertyAlias(field.Extracted.PropertyPath)
+                            : issue)
+                        .WithOccurrenceIndex(IssueLocation.OccurrenceIndexOf(field.Text, issue.OriginalText, issue.Offset))));
         }
         catch (Exception exception)
         {

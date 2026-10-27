@@ -127,19 +127,7 @@ public sealed class ScanReportStore : IScanReportStore
         foreach (PageScanResultDto page in result.Pages)
         {
             page.Issues = page.Issues
-                .Select(issue => issue.Source is "Hunspell" or "Umbraco.AI"
-                    ? issue
-                    : new GrammarIssueDto
-                    {
-                        PropertyAlias = issue.PropertyAlias,
-                        IssueType = issue.IssueType,
-                        Source = "Umbraco.AI",
-                        Message = issue.Message,
-                        OriginalText = issue.OriginalText,
-                        Suggestions = issue.Suggestions,
-                        Offset = issue.Offset,
-                        Length = issue.Length
-                    })
+                .Select(issue => issue.Source is "Hunspell" or "Umbraco.AI" ? issue : issue.WithSource("Umbraco.AI"))
                 .ToList();
         }
     }

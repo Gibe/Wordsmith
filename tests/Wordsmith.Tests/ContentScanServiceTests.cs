@@ -312,4 +312,49 @@ public class ContentScanServiceTests
         Assert.Equal("Subject-verb agreement", issue.Message);
         Assert.Equal(["are"], issue.Suggestions);
     }
+
+    [Fact]
+    public async Task SpellingIssues_RecordWhichOccurrenceOfTheWordTheyAre()
+    {
+        //                  0         1
+        //                  0123456789012345678
+        const string text = "teh cat and teh dog";
+        var spelling = new Mock<ISpellCheckService>();
+        spelling
+            .Setup(s => s.Check(text, null))
+            .Returns([new SpellingIssue(0, 3, "teh", ["the"]), new SpellingIssue(12, 3, "teh", ["the"])]);
+        var service = CreateService((_, _) => Result(), [text], spelling: spelling.Object);
+
+        ScanResultDto result = await service.ScanAsync();
+
+        List<GrammarIssueDto> issues = Assert.Single(result.Pages).Issues.OrderBy(i => i.Offset).ToList();
+        Assert.Equal([0, 1], issues.Select(i => i.OccurrenceIndex));
+    }
+
+    [Fact]
+    public async Task GrammarIssues_RecordTheOccurrence_OrNullWhenTheProvidersOffsetIsWrong()
+    {
+        //                  0         1
+        //                  0123456789012345
+        const string text = "it is what it is";
+        GrammarIssueDto At(int offset) => new()
+        {
+            PropertyAlias = string.Empty,
+            IssueType = "grammar",
+            Source = "Umbraco.AI",
+            Message = $"issue at {offset}",
+            OriginalText = "is",
+            Suggestions = ["are"],
+            Offset = offset,
+            Length = 2
+        };
+        // One issue whose offset is right (the second "is") and one whose offset points at the wrong text.
+        var service = CreateService((_, _) => Result(At(14), At(0)), [text]);
+
+        ScanResultDto result = await service.ScanAsync();
+
+        IReadOnlyList<GrammarIssueDto> issues = Assert.Single(result.Pages).Issues;
+        Assert.Equal(1, issues.Single(i => i.Offset == 14).OccurrenceIndex);
+        Assert.Null(issues.Single(i => i.Offset == 0).OccurrenceIndex);
+    }
 }
