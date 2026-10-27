@@ -25,9 +25,42 @@ your editors hit publish.
 - **Site-wide scanning**: the **Wordsmith** section scans every text-bearing property
   across the whole content tree - including text nested inside Block List/Block Grid content -
   with saved report history and an Excel (.xlsx) export for offline review.
+- **Apply fixes in bulk**: add suggested fixes from the scan results (or a page's Grammar tab),
+  review a before/after view, then save - and publish - them without opening each page.
 - **Ignore list**: brand names, people's names and jargon can be added to a site-wide list so the
   spell checker stops flagging them - from an "Ignore word" button on any spelling issue, or by
   managing the list in the Wordsmith section. Only administrators can change the list.
+
+## Applying fixes
+
+Spelling and grammar issues that come with a suggestion can be fixed without hand-editing each page.
+
+**From the Scan page**
+
+1. Run **Scan Site** (or open a saved report). Each issue with a suggestion has an **Add fix** button;
+   if there are several suggestions, pick one from the dropdown first.
+2. A bar at the bottom shows how many fixes you've added ("3 of 7 fixes added"). Use **Clear** to start over.
+3. Click **Review and apply**. The overlay shows each page with a **Before** and **After** view of every
+   changed field. Click the **x** on a page to leave it out of this apply (you can **Put it back**).
+4. Choose **Save** or **Save and publish**.
+
+**From a page's Grammar tab**
+
+The same **Add fix** flow applies the changes into the page you have open. Nothing is saved until you use
+the page's own **Save** or **Save and publish**.
+
+**Good to know**
+
+- Fixes are made as the signed-in user, so Umbraco's normal update and publish permissions apply. If you
+  can't update or publish a page, that page is reported as failed and nothing is saved for it.
+- **Save and publish** only publishes pages that are **already published**. Drafts stay drafts, and a page
+  that has someone else's unpublished changes is saved but not published, so unrelated edits never go live.
+- Each page is fetched fresh when the overlay opens, so the text is checked against its current content.
+  If it has changed since the scan, the fix is listed as one that can't be applied, with the reason.
+- Only non-culture-variant properties are scanned, so only those are fixed.
+- A fix that spans formatting (for example half a word in bold) can't be applied automatically; edit it by hand.
+- A saved report in the history is a snapshot and isn't updated by applying fixes. Fixed issues disappear from
+  the results you're viewing; run a new scan to refresh the report.
 
 ## Installation
 

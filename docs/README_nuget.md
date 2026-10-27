@@ -16,6 +16,8 @@ your editors hit publish.
   for spelling, blue for grammar) and suggested fixes.
 - **Scan a single page** from its own "Grammar" tab, or **scan the whole site** from the Wordsmith
   section, with saved report history and Excel export.
+- **Apply fixes in bulk**: add suggestions from the scan results, review a before/after view, then
+  save or save and publish - see the [GitHub README](https://github.com/Gibe/Wordsmith#applying-fixes).
 - **Ignore words** (brand names, people, jargon) site-wide, so the spell checker stops flagging them.
   Administrators manage the list in the Wordsmith section.
 
