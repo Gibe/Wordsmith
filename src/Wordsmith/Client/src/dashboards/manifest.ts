@@ -31,4 +31,11 @@ export const manifests: Array<UmbExtensionManifest> = [
     },
     conditions: wordsmithSection,
   },
+  {
+    // The overlay opened from the Scan tab's "Apply" bar. Its alias must match the modal token.
+    name: "Wordsmith Apply Fixes Modal",
+    alias: "Wordsmith.Modal.ApplyFixes",
+    type: "modal",
+    element: () => import("./apply-fixes-modal.element.js"),
+  },
 ];

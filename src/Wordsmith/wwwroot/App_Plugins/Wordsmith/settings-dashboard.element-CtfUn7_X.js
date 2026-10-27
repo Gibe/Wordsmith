@@ -1,7 +1,8 @@
 import { LitElement as E, html as a, nothing as c, css as S, state as l, customElement as $ } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin as k } from "@umbraco-cms/backoffice/element-api";
-import { b as I, w as A } from "./wordsmith-styles-BCo4Vcgo.js";
-import { a as C, g as G, r as L } from "./ignored-words.client-BLRJJaxB.js";
+import { b as I } from "./grammar-checker.client-CbvyylW0.js";
+import { a as A, g as C, r as G } from "./ignored-words.client-BLRJJaxB.js";
+import { w as L } from "./wordsmith-styles-DOm0LlAo.js";
 var P = Object.defineProperty, D = Object.getOwnPropertyDescriptor, f = (r) => {
   throw TypeError(r);
 }, n = (r, e, o, g) => {
@@ -14,7 +15,7 @@ let t = class extends k(E) {
     super(...arguments), v(this, s), this._ignoredWords = { words: [], canManage: !1 }, this._ignoredWordInput = "", this._ignoredWordsLoaded = !1, v(this, u, () => {
       const r = this._ignoredWordInput.trim();
       if (r)
-        return d(this, s, m).call(this, () => C(r), () => {
+        return d(this, s, m).call(this, () => A(r), () => {
           this._ignoredWordInput = "";
         });
     });
@@ -40,7 +41,7 @@ w = async function() {
 };
 W = async function() {
   try {
-    this._ignoredWords = await G();
+    this._ignoredWords = await C();
   } catch (r) {
     this._ignoredWordsError = r instanceof Error ? r.message : "The ignored words could not be loaded.";
   } finally {
@@ -103,7 +104,7 @@ x = function() {
                             class="ignored-word-remove"
                             title=${`Stop ignoring "${o}"`}
                             aria-label=${`Stop ignoring ${o}`}
-                            @click=${() => d(this, s, m).call(this, () => L(o))}
+                            @click=${() => d(this, s, m).call(this, () => G(o))}
                           ><uui-icon name="icon-wrong"></uui-icon></button>` : c}
                     </li>
                   `
@@ -114,7 +115,7 @@ x = function() {
     `;
 };
 t.styles = [
-  A,
+  L,
   S`
       :host {
         display: block;
@@ -196,9 +197,9 @@ n([
 t = n([
   $("wordsmith-settings-dashboard")
 ], t);
-const U = t;
+const N = t;
 export {
   t as WordsmithSettingsDashboardElement,
-  U as default
+  N as default
 };
-//# sourceMappingURL=settings-dashboard.element-COKkSuHT.js.map
+//# sourceMappingURL=settings-dashboard.element-CtfUn7_X.js.map

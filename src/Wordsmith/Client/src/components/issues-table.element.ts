@@ -8,9 +8,16 @@ import {
   state,
 } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin } from "@umbraco-cms/backoffice/element-api";
+import { isFixable, suggestionsFor } from "../services/fix-basket.js";
 import { pageCount, pageSlice, type IssueRow } from "../services/issue-rows.js";
 import { isIgnorableIssue } from "../services/scan-result.utils.js";
 import { wordsmithStyles } from "./wordsmith-styles.js";
+
+/** The detail of the `add-fix` event: the row, and the suggestion chosen for it. */
+export interface AddFixDetail {
+  row: IssueRow;
+  suggestion: string;
+}
 
 /** "Umbraco.AI" -> "umbraco-ai": a value that is safe to use as part of a CSS class name. */
 function slug(value: string): string {
@@ -20,8 +27,11 @@ function slug(value: string): string {
 /**
  * The results of a scan as an Umbraco-style table, one issue per row, with paging for large reports.
  * Used for the whole-site results (with a Page column) and for a single page on the node's Grammar tab
- * (without). Emits `ignore-word` (detail: the flagged word) when an admin clicks "Ignore word"; the
- * parent owns saving the word and removing the rows.
+ * (without).
+ *
+ * It only reports what the reader asks for, and its parent does the work:
+ * - `ignore-word` (detail: the flagged word) when an admin clicks "Ignore word";
+ * - `add-fix` (detail: `AddFixDetail`) and `remove-fix` (detail: the row id) when fixes are shown.
  */
 @customElement("wordsmith-issues-table")
 export class WordsmithIssuesTableElement extends UmbElementMixin(LitElement) {
@@ -36,11 +46,23 @@ export class WordsmithIssuesTableElement extends UmbElementMixin(LitElement) {
   @property({ type: Boolean, attribute: "can-ignore" })
   public canIgnore = false;
 
+  /** Show "Add fix" buttons, for applying suggestions to the content. */
+  @property({ type: Boolean, attribute: "show-fixes" })
+  public showFixes = false;
+
+  /** The fixes already added: row id -> the suggestion chosen. */
+  @property({ attribute: false })
+  public fixes: ReadonlyMap<string, string> = new Map();
+
   @property({ type: Number, attribute: "page-size" })
   public pageSize = 25;
 
   @state()
   private _page = 1;
+
+  // The suggestion picked for a row that hasn't been added yet.
+  @state()
+  private _choices: ReadonlyMap<string, string> = new Map();
 
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
     if (changed.has("rows") || changed.has("pageSize")) {
@@ -54,8 +76,73 @@ export class WordsmithIssuesTableElement extends UmbElementMixin(LitElement) {
     this._page = (event.target as HTMLElement & { current: number }).current;
   };
 
-  #onIgnore(word: string) {
-    this.dispatchEvent(new CustomEvent<string>("ignore-word", { detail: word, bubbles: true, composed: true }));
+  #emit<T>(name: string, detail: T) {
+    this.dispatchEvent(new CustomEvent<T>(name, { detail, bubbles: true, composed: true }));
+  }
+
+  #chosenSuggestion(row: IssueRow): string {
+    const suggestions = suggestionsFor(row.issue);
+    const chosen = this.fixes.get(row.id) ?? this._choices.get(row.id);
+    return chosen && suggestions.includes(chosen) ? chosen : suggestions[0];
+  }
+
+  #onChooseSuggestion(row: IssueRow, suggestion: string) {
+    this._choices = new Map(this._choices).set(row.id, suggestion);
+
+    // Already in the basket: switching suggestion switches the fix.
+    if (this.fixes.has(row.id)) {
+      this.#emit<AddFixDetail>("add-fix", { row, suggestion });
+    }
+  }
+
+  #renderSuggestion(row: IssueRow) {
+    const suggestions = suggestionsFor(row.issue);
+
+    if (this.showFixes && suggestions.length > 1) {
+      const chosen = this.#chosenSuggestion(row);
+      return html`<uui-select
+        label=${`Suggestion for ${row.issue.originalText}`}
+        .options=${suggestions.map((suggestion) => ({ name: suggestion, value: suggestion, selected: suggestion === chosen }))}
+        @change=${(event: Event) => this.#onChooseSuggestion(row, (event.target as HTMLSelectElement).value)}
+      ></uui-select>`;
+    }
+
+    return suggestions[0] ? html`<span class="suggested">${suggestions[0]}</span>` : html`<span class="muted">-</span>`;
+  }
+
+  #renderActions(row: IssueRow) {
+    const { issue } = row;
+    const added = this.fixes.has(row.id);
+
+    return html`
+      <uui-table-cell class="actions">
+        ${this.showFixes && isFixable(issue)
+          ? added
+            ? html`<uui-button
+                compact
+                look="primary"
+                color="positive"
+                label=${`Remove the fix for ${issue.originalText}`}
+                @click=${() => this.#emit("remove-fix", row.id)}
+              ><uui-icon name="icon-check"></uui-icon> Added</uui-button>`
+            : html`<uui-button
+                compact
+                look="outline"
+                color="positive"
+                label=${`Add the fix for ${issue.originalText}`}
+                @click=${() => this.#emit<AddFixDetail>("add-fix", { row, suggestion: this.#chosenSuggestion(row) })}
+              >Add fix</uui-button>`
+          : nothing}
+        ${this.canIgnore && isIgnorableIssue(issue)
+          ? html`<uui-button
+              compact
+              look="outline"
+              label=${`Ignore the word ${issue.originalText} everywhere`}
+              @click=${() => this.#emit("ignore-word", issue.originalText)}
+            >Ignore word</uui-button>`
+          : nothing}
+      </uui-table-cell>
+    `;
   }
 
   #renderRow(row: IssueRow) {
@@ -68,20 +155,9 @@ export class WordsmithIssuesTableElement extends UmbElementMixin(LitElement) {
         <uui-table-cell><span class="pill pill--${slug(issue.issueType)}">${issue.issueType}</span></uui-table-cell>
         <uui-table-cell><span class="pill pill--source-${slug(issue.source)}">${issue.source}</span></uui-table-cell>
         <uui-table-cell>${issue.originalText ? html`<span class="flagged">${issue.originalText}</span>` : nothing}</uui-table-cell>
-        <uui-table-cell>${issue.suggestions[0] ? html`<span class="suggested">${issue.suggestions[0]}</span>` : html`<span class="muted">-</span>`}</uui-table-cell>
+        <uui-table-cell>${this.#renderSuggestion(row)}</uui-table-cell>
         <uui-table-cell class="message">${issue.message}</uui-table-cell>
-        ${this.canIgnore
-          ? html`<uui-table-cell>
-              ${isIgnorableIssue(issue)
-                ? html`<uui-button
-                    compact
-                    look="outline"
-                    label=${`Ignore the word ${issue.originalText} everywhere`}
-                    @click=${() => this.#onIgnore(issue.originalText)}
-                  >Ignore word</uui-button>`
-                : nothing}
-            </uui-table-cell>`
-          : nothing}
+        ${this.canIgnore || this.showFixes ? this.#renderActions(row) : nothing}
       </uui-table-row>
     `;
   }
@@ -106,7 +182,7 @@ export class WordsmithIssuesTableElement extends UmbElementMixin(LitElement) {
           <uui-table-head-cell>Flagged</uui-table-head-cell>
           <uui-table-head-cell>Suggestion</uui-table-head-cell>
           <uui-table-head-cell>Message</uui-table-head-cell>
-          ${this.canIgnore ? html`<uui-table-head-cell></uui-table-head-cell>` : nothing}
+          ${this.canIgnore || this.showFixes ? html`<uui-table-head-cell></uui-table-head-cell>` : nothing}
         </uui-table-head>
         ${pageSlice(this.rows, current, this.pageSize).map((row) => this.#renderRow(row))}
       </uui-table>
@@ -162,6 +238,18 @@ export class WordsmithIssuesTableElement extends UmbElementMixin(LitElement) {
 
       .muted {
         color: var(--uui-color-text-alt, #53606c);
+      }
+
+      .actions {
+        white-space: nowrap;
+      }
+
+      .actions uui-button + uui-button {
+        margin-left: var(--uui-size-space-2, 6px);
+      }
+
+      uui-select {
+        min-width: 140px;
       }
 
       .empty {

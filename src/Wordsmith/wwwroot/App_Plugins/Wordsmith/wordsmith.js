@@ -1,12 +1,12 @@
 import { UMB_WORKSPACE_CONDITION_ALIAS as a } from "@umbraco-cms/backoffice/workspace";
-const i = [
+const e = [
   {
     name: "Wordsmith Entrypoint",
     alias: "Wordsmith.Entrypoint",
     type: "backofficeEntryPoint",
     js: () => import("./entrypoint-BXzQAyZ8.js")
   }
-], e = [
+], i = [
   {
     type: "section",
     name: "Wordsmith Section",
@@ -27,7 +27,7 @@ const i = [
     name: "Wordsmith Scan Dashboard",
     alias: "Wordsmith.Dashboard",
     type: "dashboard",
-    element: () => import("./dashboard.element-C4D7Eykg.js"),
+    element: () => import("./dashboard.element-BLlaZRqL.js"),
     weight: 20,
     meta: {
       label: "Scan",
@@ -39,20 +39,27 @@ const i = [
     name: "Wordsmith Settings Dashboard",
     alias: "Wordsmith.Dashboard.Settings",
     type: "dashboard",
-    element: () => import("./settings-dashboard.element-COKkSuHT.js"),
+    element: () => import("./settings-dashboard.element-CtfUn7_X.js"),
     weight: 10,
     meta: {
       label: "Settings",
       pathname: "wordsmith-settings"
     },
     conditions: t
+  },
+  {
+    // The overlay opened from the Scan tab's "Apply" bar. Its alias must match the modal token.
+    name: "Wordsmith Apply Fixes Modal",
+    alias: "Wordsmith.Modal.ApplyFixes",
+    type: "modal",
+    element: () => import("./apply-fixes-modal.element-C9i1e8S4.js")
   }
 ], s = [
   {
     type: "workspaceView",
     name: "Wordsmith Workspace View",
     alias: "Wordsmith.WorkspaceView.NodeScan",
-    element: () => import("./grammar-checker-workspace-view.element-Da0BRsxN.js"),
+    element: () => import("./grammar-checker-workspace-view.element-C6P5cDMy.js"),
     weight: 50,
     meta: {
       label: "Grammar",
@@ -66,13 +73,13 @@ const i = [
       }
     ]
   }
-], m = [
-  ...i,
+], n = [
   ...e,
+  ...i,
   ...o,
   ...s
 ];
 export {
-  m as manifests
+  n as manifests
 };
 //# sourceMappingURL=wordsmith.js.map

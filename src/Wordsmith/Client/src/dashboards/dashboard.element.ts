@@ -7,6 +7,8 @@ import {
   state,
 } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin } from "@umbraco-cms/backoffice/element-api";
+import { umbOpenModal } from "@umbraco-cms/backoffice/modal";
+import { UMB_NOTIFICATION_CONTEXT } from "@umbraco-cms/backoffice/notification";
 import type {
   ScanProgress,
   ScanReportSummary,
@@ -20,11 +22,14 @@ import {
   scanSite,
 } from "../services/grammar-checker.client.js";
 import { addIgnoredWord, getIgnoredWords } from "../services/ignored-words.client.js";
-import { flattenIssues, type IssueRow } from "../services/issue-rows.js";
+import type { AddFixDetail } from "../components/issues-table.element.js";
+import { isFixable, summariseChoices, toFixChoice, type FixChoice } from "../services/fix-basket.js";
+import { flattenIssues, withoutIssues, type IssueRow } from "../services/issue-rows.js";
 import { describeScanProgress, newScanId } from "../services/scan-progress.js";
 import { withoutIgnoredWord } from "../services/scan-result.utils.js";
 import "../components/issues-table.element.js";
 import { wordsmithStyles } from "../components/wordsmith-styles.js";
+import { WORDSMITH_APPLY_FIXES_MODAL } from "./apply-fixes-modal.token.js";
 
 /**
  * The "Scan" tab of the Wordsmith section: run a site scan, read the results as a table, and reopen or
@@ -67,6 +72,10 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
   @state()
   private _canIgnoreWords = false;
 
+  // The fixes the user has added, keyed by results-table row id.
+  @state()
+  private _fixes: ReadonlyMap<string, FixChoice> = new Map();
+
   override connectedCallback(): void {
     super.connectedCallback();
     void this.#loadHistory(true);
@@ -80,6 +89,18 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
   #setResult(result?: ScanResult) {
     this._result = result;
     this._rows = flattenIssues(result);
+
+    // A fix for an issue that is no longer in the results (ignored, or applied) has nothing to apply to.
+    const stillThere = new Set(this._rows.map((row) => row.id));
+    if ([...this._fixes.keys()].some((id) => !stillThere.has(id))) {
+      this._fixes = new Map([...this._fixes].filter(([id]) => stillThere.has(id)));
+    }
+  }
+
+  /** A different report means different issues: the basket belongs to the one it was filled from. */
+  #startFromScratch(result?: ScanResult) {
+    this._fixes = new Map();
+    this.#setResult(result);
   }
 
   async #loadHistory(selectLatest: boolean) {
@@ -89,7 +110,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
     try {
       this._history = await listReports();
       if (selectLatest && this._history.length > 0) {
-        this.#setResult(await getReport(this._history[0].reportId));
+        this.#startFromScratch(await getReport(this._history[0].reportId));
       }
     } catch (error) {
       this._historyError = error instanceof Error ? error.message : "The report history failed to load.";
@@ -127,7 +148,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
     }, 1000);
 
     try {
-      this.#setResult(await scanSite(scanId));
+      this.#startFromScratch(await scanSite(scanId));
       await this.#loadHistory(false);
       buttonElement.state = "success";
     } catch (error) {
@@ -145,7 +166,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
     this._error = undefined;
 
     try {
-      this.#setResult(await getReport(reportId));
+      this.#startFromScratch(await getReport(reportId));
       buttonElement.state = undefined;
 
       // The summary and results are at the top of the page and the history is below them, so without
@@ -191,6 +212,59 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
       }
     } catch (error) {
       this._error = error instanceof Error ? error.message : "The word could not be ignored.";
+    }
+  }
+
+  #onAddFix(detail: AddFixDetail) {
+    this._fixes = new Map(this._fixes).set(detail.row.id, toFixChoice(detail.row, detail.suggestion));
+  }
+
+  #onRemoveFix(rowId: string) {
+    const next = new Map(this._fixes);
+    next.delete(rowId);
+    this._fixes = next;
+  }
+
+  async #notify(color: "positive" | "warning", message: string) {
+    const notifications = await this.getContext(UMB_NOTIFICATION_CONTEXT);
+    notifications?.peek(color, { data: { message } });
+  }
+
+  async #onApplyFixes() {
+    const fixes = [...this._fixes.values()];
+    if (fixes.length === 0) {
+      return;
+    }
+
+    let outcome;
+    try {
+      outcome = await umbOpenModal(this, WORDSMITH_APPLY_FIXES_MODAL, { data: { fixes } });
+    } catch {
+      return; // Cancelled: nothing was changed.
+    }
+
+    if (!outcome) {
+      return;
+    }
+
+    // Those issues are fixed now, so take them out of the results. (The saved report in the history is a
+    // snapshot of the scan and isn't changed; a new scan gives a fresh one.)
+    if (outcome.appliedIds.length > 0 && this._result) {
+      this.#setResult(withoutIssues(this._result, new Set(outcome.appliedIds)));
+    }
+
+    const fixed = `${outcome.appliedIds.length} fix${outcome.appliedIds.length === 1 ? "" : "es"}`;
+    const pages = `${outcome.savedPages} page${outcome.savedPages === 1 ? "" : "s"}`;
+    if (outcome.failedPages.length > 0) {
+      void this.#notify(
+        "warning",
+        `Applied ${fixed} to ${pages}, but ${outcome.failedPages.length} page${outcome.failedPages.length === 1 ? "" : "s"} could not be updated.`,
+      );
+    } else if (outcome.appliedIds.length > 0) {
+      void this.#notify(
+        "positive",
+        `Applied ${fixed} to ${pages}${outcome.publishedPages > 0 ? ` and published ${outcome.publishedPages}` : ""}. Run a new scan to refresh the report.`,
+      );
     }
   }
 
@@ -275,9 +349,13 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
             ? html`<p class="note">No spelling or grammar issues found in this report.</p>`
             : html`<wordsmith-issues-table
                 show-page
+                show-fixes
                 ?can-ignore=${this._canIgnoreWords}
                 .rows=${this._rows}
+                .fixes=${new Map([...this._fixes].map(([id, choice]) => [id, choice.suggestion]))}
                 @ignore-word=${(event: CustomEvent<string>) => this.#onIgnoreWord(event.detail)}
+                @add-fix=${(event: CustomEvent<AddFixDetail>) => this.#onAddFix(event.detail)}
+                @remove-fix=${(event: CustomEvent<string>) => this.#onRemoveFix(event.detail)}
               ></wordsmith-issues-table>`}
       </uui-box>
     `;
@@ -324,6 +402,28 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
     `;
   }
 
+  #renderFixBar() {
+    if (this._fixes.size === 0) {
+      return nothing;
+    }
+
+    const { fixes, pages } = summariseChoices([...this._fixes.values()]);
+    const fixable = this._rows.filter((row) => isFixable(row.issue)).length;
+
+    return html`
+      <div class="fix-bar" role="region" aria-label="Fixes to apply">
+        <span class="fix-count">
+          <strong>${fixes} of ${fixable}</strong> fix${fixable === 1 ? "" : "es"} added
+          <span class="muted">across ${pages} page${pages === 1 ? "" : "s"}</span>
+        </span>
+        <span class="actions">
+          <uui-button label="Clear all added fixes" look="outline" @click=${() => (this._fixes = new Map())}>Clear</uui-button>
+          <uui-button label="Review and apply the added fixes" look="primary" color="positive" @click=${() => this.#onApplyFixes()}>Review and apply</uui-button>
+        </span>
+      </div>
+    `;
+  }
+
   override render() {
     return html`
       <uui-box id="site-scan" headline="Site Content Scan">
@@ -352,6 +452,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
       ${this.#renderWarnings()}
       ${this.#renderResults()}
       ${this.#renderHistory()}
+      ${this.#renderFixBar()}
     `;
   }
 
@@ -379,6 +480,29 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
 
       .scan-progress {
         margin-top: var(--uui-size-space-4, 12px);
+      }
+
+      /* Stays in view at the bottom of the scrolling page while fixes are being added. */
+      .fix-bar {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: var(--uui-size-space-4, 12px);
+        margin-top: var(--uui-size-layout-1);
+        padding: var(--uui-size-space-4, 12px) var(--uui-size-space-5, 16px);
+        border: 1px solid var(--uui-color-border, #d6dde5);
+        border-radius: var(--uui-border-radius, 3px);
+        background: var(--uui-color-surface, #fff);
+        box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.12);
+      }
+
+      .fix-count .muted {
+        margin-left: var(--uui-size-space-2, 6px);
+        color: var(--uui-color-text-alt, #53606c);
       }
 
       .scan-progress uui-progress-bar {

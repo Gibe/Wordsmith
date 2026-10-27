@@ -1,10 +1,11 @@
 import { LitElement as k, nothing as d, html as r, css as x, state as c, customElement as A } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin as I } from "@umbraco-cms/backoffice/element-api";
 import { UMB_DOCUMENT_WORKSPACE_CONTEXT as C } from "@umbraco-cms/backoffice/document";
-import { c as W, w as O } from "./wordsmith-styles-BCo4Vcgo.js";
-import { g as M, a as L } from "./ignored-words.client-BLRJJaxB.js";
-import { f as T } from "./issues-table.element-DN_S--Hm.js";
-import { w as K } from "./scan-result.utils-COXQOHlq.js";
+import { c as W } from "./grammar-checker.client-CbvyylW0.js";
+import { g as O, a as M } from "./ignored-words.client-BLRJJaxB.js";
+import { f as L } from "./issues-table.element-BI-HX6Rn.js";
+import { w as T } from "./scan-result.utils-COXQOHlq.js";
+import { w as K } from "./wordsmith-styles-DOm0LlAo.js";
 var D = Object.defineProperty, P = Object.getOwnPropertyDescriptor, w = (s) => {
   throw TypeError(s);
 }, o = (s, t, e, h) => {
@@ -32,7 +33,7 @@ let i = class extends I(k) {
     });
   }
   async connectedCallback() {
-    super.connectedCallback(), M().then((e) => this._canManageIgnoredWords = e.canManage).catch(() => {
+    super.connectedCallback(), O().then((e) => this._canManageIgnoredWords = e.canManage).catch(() => {
     });
     const s = await this.getContext(C);
     this._contentKey = s?.getUnique()?.toString();
@@ -78,13 +79,13 @@ let i = class extends I(k) {
 };
 a = /* @__PURE__ */ new WeakSet();
 u = function(s) {
-  this._result = s, this._rows = T(s);
+  this._result = s, this._rows = L(s);
 };
 g = /* @__PURE__ */ new WeakMap();
 S = async function(s) {
   this._error = void 0;
   try {
-    await L(s), this._result && this._scannedAt && (n(this, a, u).call(this, K(this._result, s)), n(this, a, f).call(this, this._result, this._scannedAt));
+    await M(s), this._result && this._scannedAt && (n(this, a, u).call(this, T(this._result, s)), n(this, a, f).call(this, this._result, this._scannedAt));
   } catch (t) {
     this._error = t instanceof Error ? t.message : "The word could not be ignored.";
   }
@@ -130,7 +131,7 @@ E = function() {
     `;
 };
 i.styles = [
-  O,
+  K,
   x`
       :host {
         display: block;
@@ -190,9 +191,9 @@ o([
 i = o([
   A("grammar-checker-workspace-view")
 ], i);
-const B = i;
+const Y = i;
 export {
   i as GrammarCheckerWorkspaceViewElement,
-  B as default
+  Y as default
 };
-//# sourceMappingURL=grammar-checker-workspace-view.element-Da0BRsxN.js.map
+//# sourceMappingURL=grammar-checker-workspace-view.element-C6P5cDMy.js.map

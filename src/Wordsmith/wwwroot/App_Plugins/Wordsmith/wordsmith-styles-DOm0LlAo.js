@@ -1,82 +1,5 @@
-import { b as a } from "./backoffice-auth-DOfW15Vs.js";
-import { css as l } from "@umbraco-cms/backoffice/external/lit";
-const s = "/umbraco/wordsmith/api/v1/scan", o = "/umbraco/wordsmith/api/v1/reports", p = "/umbraco/wordsmith/api/v1/scan-progress", m = "/umbraco/wordsmith/api/v1/scan-node", d = "/umbraco/wordsmith/api/v1/grammar-status";
-async function h(r) {
-  const e = await a(r ? `${s}?scanId=${encodeURIComponent(r)}` : s, {
-    method: "GET"
-  });
-  if (!e.ok) {
-    const t = await e.text();
-    throw new Error(t || "The grammar scan request failed.");
-  }
-  return await e.json();
-}
-async function w(r) {
-  const e = await a(`${p}/${encodeURIComponent(r)}`, {
-    method: "GET"
-  });
-  if (!e.ok)
-    throw new Error("The scan progress request failed.");
-  return await e.json();
-}
-async function f(r) {
-  const e = await a(`${m}/${r}`, {
-    method: "GET"
-  });
-  if (!e.ok) {
-    const t = await e.text();
-    throw new Error(t || "The page grammar scan request failed.");
-  }
-  return await e.json();
-}
-async function x() {
-  const r = await a(o, {
-    method: "GET"
-  });
-  if (!r.ok) {
-    const e = await r.text();
-    throw new Error(e || "The report history request failed.");
-  }
-  return await r.json();
-}
-async function b(r) {
-  const e = await a(`${o}/${r}`, {
-    method: "GET"
-  });
-  if (!e.ok) {
-    const t = await e.text();
-    throw new Error(t || "The report request failed.");
-  }
-  return await e.json();
-}
-async function v(r) {
-  const e = await a(`${o}/${r}/export`, {
-    method: "GET",
-    headers: {
-      Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    }
-  });
-  if (!e.ok) {
-    const c = await e.text();
-    throw new Error(c || "The report export failed.");
-  }
-  const t = e.headers.get("Content-Disposition") ?? "", i = /filename\*?=(?:UTF-8''|\")?([^;\"]+)/i.exec(t), n = decodeURIComponent(i?.[1] ?? `grammar-report-${r}.xlsx`).replace(/\"/g, "");
-  return {
-    blob: await e.blob(),
-    fileName: n
-  };
-}
-async function y() {
-  const r = await a(d, {
-    method: "GET"
-  });
-  if (!r.ok) {
-    const e = await r.text();
-    throw new Error(e || "The grammar status request failed.");
-  }
-  return await r.json();
-}
-const k = l`
+import { css as r } from "@umbraco-cms/backoffice/external/lit";
+const e = r`
   :host {
     --wordsmith-spelling-bg: #fbe0e0;
     --wordsmith-spelling-text: #8a2626;
@@ -218,13 +141,6 @@ const k = l`
   }
 `;
 export {
-  b as a,
-  y as b,
-  f as c,
-  v as e,
-  w as g,
-  x as l,
-  h as s,
-  k as w
+  e as w
 };
-//# sourceMappingURL=wordsmith-styles-BCo4Vcgo.js.map
+//# sourceMappingURL=wordsmith-styles-DOm0LlAo.js.map
