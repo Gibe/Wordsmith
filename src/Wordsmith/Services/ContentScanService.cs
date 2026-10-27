@@ -57,14 +57,90 @@ public class ContentScanService : IContentScanService
 
     public async Task<ScanResultDto> ScanAsync(IProgress<ScanProgress>? progress = null, CancellationToken cancellationToken = default)
     {
+        DateTime startedUtc = DateTime.UtcNow;
+        return await ScanNodesAsync(CollectAllNodes(), startedUtc, progress, cancellationToken);
+    }
+
+    public async Task<ScanResultDto> ScanChangesAsync(
+        ScanResultDto previous,
+        IProgress<ScanProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        // The new report is dated from when this scan began, so a page edited while it runs is picked up by the next one.
+        DateTime startedUtc = DateTime.UtcNow;
+        List<IContent> all = CollectAllNodes();
+
+        HashSet<Guid> incomplete = previous.IncompleteNodeIds.ToHashSet();
+        List<IContent> toCheck = all
+            .Where(node => incomplete.Contains(node.Key) || AsUtc(node.UpdateDate) > previous.ScannedUtc)
+            .ToList();
+
+        ScanResultDto fresh = await ScanNodesAsync(toCheck, startedUtc, progress, cancellationToken);
+
+        // Pages that haven't changed keep what the last report found, less anything on the ignore list since.
+        HashSet<Guid> rechecked = toCheck.Select(node => node.Key).ToHashSet();
+        Dictionary<Guid, PageScanResultDto> before = previous.Pages
+            .GroupBy(page => page.NodeId)
+            .ToDictionary(group => group.Key, group => group.First());
+
+        List<PageScanResultDto> pages = [.. fresh.Pages];
+        foreach (IContent node in all.Where(node => !rechecked.Contains(node.Key)))
+        {
+            if (!before.TryGetValue(node.Key, out PageScanResultDto? page))
+            {
+                continue;
+            }
+
+            IReadOnlyList<GrammarIssueDto> issues = IgnoredWordFilter.RemoveIgnoredSpelling(page.Issues.ToList(), _ignoredWordStore);
+            if (issues.Count > 0)
+            {
+                pages.Add(DescribePage(node, issues));
+            }
+        }
+
+        return new ScanResultDto
+        {
+            Pages = OrderPages(pages),
+            Warnings = fresh.Warnings,
+            NodesScanned = all.Count,
+            NodesRechecked = toCheck.Count,
+            PropertiesChecked = fresh.PropertiesChecked,
+            TotalIssues = pages.Sum(page => page.IssueCount),
+            IncompleteNodeIds = fresh.IncompleteNodeIds,
+            ScannedUtc = startedUtc
+        };
+    }
+
+    private List<IContent> CollectAllNodes()
+    {
         List<IContent> nodes = [];
         foreach (IContent root in _contentService.GetRootContent())
         {
             nodes.AddRange(Traverse(root));
         }
 
-        return await ScanNodesAsync(nodes, progress, cancellationToken);
+        return nodes;
     }
+
+    /// <summary>Umbraco stores update dates in UTC; treat one with no stated kind that way too.</summary>
+    private static DateTime AsUtc(DateTime value) => value.Kind == DateTimeKind.Local
+        ? value.ToUniversalTime()
+        : DateTime.SpecifyKind(value, DateTimeKind.Utc);
+
+    private static PageScanResultDto[] OrderPages(IEnumerable<PageScanResultDto> pages) => pages
+        .OrderByDescending(page => page.IssueCount)
+        .ThenBy(page => page.Name, StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+
+    private PageScanResultDto DescribePage(IContent node, IReadOnlyList<GrammarIssueDto> issues) => new()
+    {
+        NodeId = node.Key,
+        Name = node.Name ?? $"Node {node.Id}",
+        ContentTypeAlias = node.ContentType.Alias,
+        Url = TryGetUrl(node),
+        EditPath = string.Format(Constants.BackofficeEditPathFormat, node.Key),
+        Issues = issues
+    };
 
     public async Task<ScanResultDto> ScanNodeAsync(Guid contentKey, CancellationToken cancellationToken = default)
     {
@@ -81,11 +157,12 @@ public class ContentScanService : IContentScanService
             };
         }
 
-        return await ScanNodesAsync([node], progress: null, cancellationToken);
+        return await ScanNodesAsync([node], DateTime.UtcNow, progress: null, cancellationToken);
     }
 
     private async Task<ScanResultDto> ScanNodesAsync(
         IEnumerable<IContent> nodes,
+        DateTime startedUtc,
         IProgress<ScanProgress>? progress,
         CancellationToken cancellationToken)
     {
@@ -148,31 +225,23 @@ public class ContentScanService : IContentScanService
                 continue;
             }
 
-            IContent node = nodeScan.Node;
             List<GrammarIssueDto> deduplicatedIssues = GrammarIssueDeduplicator.Deduplicate(pageIssues);
             totalIssues += deduplicatedIssues.Count;
-            pages.Add(new PageScanResultDto
-            {
-                NodeId = node.Key,
-                Name = node.Name ?? $"Node {node.Id}",
-                ContentTypeAlias = node.ContentType.Alias,
-                Url = TryGetUrl(node),
-                EditPath = string.Format(Constants.BackofficeEditPathFormat, node.Key),
-                Issues = deduplicatedIssues
-            });
+            pages.Add(DescribePage(nodeScan.Node, deduplicatedIssues));
         }
 
         return new ScanResultDto
         {
-            Pages = pages
-                .OrderByDescending(page => page.IssueCount)
-                .ThenBy(page => page.Name, StringComparer.OrdinalIgnoreCase)
-                .ToArray(),
+            Pages = OrderPages(pages),
             Warnings = warnings.Distinct(StringComparer.Ordinal).ToArray(),
             NodesScanned = nodeScans.Count,
             PropertiesChecked = fields.Count,
             TotalIssues = totalIssues,
-            ScannedUtc = DateTime.UtcNow
+            IncompleteNodeIds = nodeScans
+                .Where(nodeScan => nodeScan.Fields.Any(field => field.Warnings.Count > 0))
+                .Select(nodeScan => nodeScan.Node.Key)
+                .ToArray(),
+            ScannedUtc = startedUtc
         };
     }
 

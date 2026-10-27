@@ -123,17 +123,31 @@ namespace Wordsmith.Controllers
 
         /// <summary>
         /// Scans the whole site and saves the report. Pass a <paramref name="scanId"/> (any new GUID) and poll
-        /// <c>scan-progress/{scanId}</c> from the browser to follow how far the scan has got.
+        /// <c>scan-progress/{scanId}</c> from the browser to follow how far the scan has got. With
+        /// <paramref name="changesOnly"/>, only pages edited since the latest saved report are checked again
+        /// (a full scan is done if there is no earlier report to build on).
         /// </summary>
         [HttpGet("scan")]
         [ProducesResponseType<ScanResultDto>(StatusCodes.Status200OK)]
-        public async Task<ScanResultDto> Scan([FromQuery] Guid? scanId, CancellationToken cancellationToken)
+        public async Task<ScanResultDto> Scan([FromQuery] Guid? scanId, [FromQuery] bool changesOnly, CancellationToken cancellationToken)
         {
             IProgress<ScanProgress>? progress = scanId is { } id ? _scanProgressTracker.Begin(id) : null;
 
             try
             {
-                ScanResultDto result = await _contentScanService.ScanAsync(progress, cancellationToken);
+                ScanResultDto? previous = null;
+                if (changesOnly)
+                {
+                    IReadOnlyList<ScanReportSummaryDto> history = await _scanReportStore.GetHistoryAsync(cancellationToken);
+                    if (history.Count > 0)
+                    {
+                        previous = await _scanReportStore.GetAsync(history[0].Id, cancellationToken);
+                    }
+                }
+
+                ScanResultDto result = previous is null
+                    ? await _contentScanService.ScanAsync(progress, cancellationToken)
+                    : await _contentScanService.ScanChangesAsync(previous, progress, cancellationToken);
                 ScanReportSummaryDto summary = await _scanReportStore.SaveAsync(result, cancellationToken);
                 result.Id = summary.Id;
                 result.ScannedUtc = summary.CreatedUtc;

@@ -28,4 +28,18 @@ public sealed class ScanResultDto
     public int PropertiesChecked { get; set; }
 
     public int TotalIssues { get; set; }
+
+    /// <summary>
+    /// How many pages were actually rechecked when this report came from a "changes only" scan (the rest
+    /// carried over from the report before it). Null for a full scan.
+    /// </summary>
+    [JsonPropertyName("nodesRechecked")]
+    public int? NodesRechecked { get; set; }
+
+    /// <summary>
+    /// Pages where some check was skipped (the AI provider failed or timed out), so a "changes only" scan
+    /// checks them again rather than carrying over a partial result.
+    /// </summary>
+    [JsonPropertyName("incompleteNodeIds")]
+    public IReadOnlyList<Guid> IncompleteNodeIds { get; set; } = Array.Empty<Guid>();
 }

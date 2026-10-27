@@ -36,7 +36,9 @@ public sealed class ScanReportStore : IScanReportStore
             Warnings = result.Warnings,
             NodesScanned = result.NodesScanned,
             PropertiesChecked = result.PropertiesChecked,
-            TotalIssues = result.TotalIssues
+            TotalIssues = result.TotalIssues,
+            NodesRechecked = result.NodesRechecked,
+            IncompleteNodeIds = result.IncompleteNodeIds
         };
 
         WordsmithScanReportDto dto = new()
