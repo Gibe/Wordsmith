@@ -165,6 +165,48 @@ describe("plain text fields", () => {
   });
 });
 
+describe("runs of whitespace", () => {
+  // The scan collapses runs of whitespace to one space before counting occurrences, so the Nth
+  // occurrence has to be counted the same way or the wrong one is changed.
+  it("counts occurrences as the scan does when the first has a double space", () => {
+    const text = "This  is wrong. This is wrong.";
+
+    const result = applyFixesToValues([entry("title", text)], [fix("a", "title", "This is", "That is", 0)]);
+
+    expect(result.applied).toEqual(["a"]);
+    expect(valueOf(result, "title")).toBe("That is wrong. This is wrong.");
+  });
+
+  it("finds the later occurrence by its scan index when the earlier one has extra whitespace", () => {
+    const text = "This 	 is wrong. This is wrong.";
+
+    const result = applyFixesToValues([entry("title", text)], [fix("a", "title", "This is", "That is", 1)]);
+
+    expect(valueOf(result, "title")).toBe("This 	 is wrong. That is wrong.");
+  });
+
+  it("replaces the whole run of whitespace inside the flagged text", () => {
+    const result = applyFixesToValues([entry("title", "the  compnay here")], [fix("a", "title", "the compnay", "the company", 0)]);
+
+    expect(valueOf(result, "title")).toBe("the company here");
+  });
+
+  it("counts the same way in markup, including line breaks and non-breaking spaces", () => {
+    const html = "<p>This\n&nbsp;is wrong.</p><p>This is wrong.</p>";
+
+    const result = applyFixesToValues([entry("body", richText(html))], [fix("a", "body", "This is", "That is", 0)]);
+
+    expect((valueOf(result, "body") as { markup: string }).markup).toBe("<p>That is wrong.</p><p>This is wrong.</p>");
+  });
+
+  it("still refuses an occurrence that isn't there", () => {
+    const result = applyFixesToValues([entry("title", "This  is wrong.")], [fix("a", "title", "This is", "That is", 1)]);
+
+    expect(result.applied).toEqual([]);
+    expect(result.failed[0].reason).toBe("text-not-found");
+  });
+});
+
 describe("rich text fields", () => {
   const markup = "<p>Welcome to our <strong>compnay</strong> team, we are glad you are here.</p>";
 

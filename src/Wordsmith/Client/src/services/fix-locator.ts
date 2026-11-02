@@ -359,9 +359,37 @@ function markupField(markup: string): FieldText {
   };
 }
 
-/** Non-breaking spaces are ordinary spaces to the scan, which collapses them. Same length, so positions still line up. */
-function forMatching(text: string): string {
-  return text.replace(/ /g, " ");
+/**
+ * A piece of text as the scan sees it: every run of whitespace (a double space, a line break, a non-breaking
+ * space) is one space. The scan counts "the Nth occurrence" in text like this, so we have to as well, and
+ * `starts`/`ends` say where each character of it sits in the stored text, so a match can be mapped back.
+ */
+interface CollapsedText {
+  text: string;
+  /** For each character of `text`, where it starts in the stored text. */
+  starts: Array<number>;
+  /** For each character of `text`, where it ends in the stored text (a space covers its whole run). */
+  ends: Array<number>;
+}
+
+function collapseWhitespace(raw: string): CollapsedText {
+  const collapsed: CollapsedText = { text: "", starts: [], ends: [] };
+
+  for (let index = 0; index < raw.length; ) {
+    let end = index + 1;
+    if (/\s/.test(raw[index])) {
+      while (end < raw.length && /\s/.test(raw[end])) {
+        end++;
+      }
+    }
+
+    collapsed.text += /\s/.test(raw[index]) ? " " : raw[index];
+    collapsed.starts.push(index);
+    collapsed.ends.push(end);
+    index = end;
+  }
+
+  return collapsed;
 }
 
 /** The segments joined as one readable line, for a before/after view. */
@@ -381,13 +409,14 @@ function applyToField(
   fixes: ReadonlyArray<FixRequest>,
 ): { newText?: string; newSegments: Array<string>; applied: Array<string>; failed: Array<FixFailure> } {
   const failed: Array<FixFailure> = [];
-  const searchable = field.segments.map(forMatching);
+  const collapsed = field.segments.map(collapseWhitespace);
+  const searchable = collapsed.map((piece) => piece.text);
   const joined = searchable.join(segmentSeparator);
   const starts = segmentStarts(searchable);
 
   const planned: Array<PlannedEdit> = [];
   for (const fix of fixes) {
-    const needle = forMatching(fix.originalText);
+    const needle = collapseWhitespace(fix.originalText).text;
     const positions = findOccurrences(joined, needle);
 
     let position: number | undefined;
@@ -411,8 +440,12 @@ function applyToField(
       continue;
     }
 
+    // Positions so far are in the collapsed text. Edits are made in the stored text, so map back to it.
     const segment = segmentAt(starts, position);
-    planned.push({ fix, segment, start: position - starts[segment], length: needle.length });
+    const inSegment = position - starts[segment];
+    const start = collapsed[segment].starts[inSegment];
+    const end = collapsed[segment].ends[inSegment + needle.length - 1];
+    planned.push({ fix, segment, start, length: end - start });
   }
 
   // Two fixes can't change the same characters: keep the earlier one.

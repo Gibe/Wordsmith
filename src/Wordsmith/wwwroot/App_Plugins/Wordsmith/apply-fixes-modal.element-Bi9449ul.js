@@ -3,8 +3,8 @@ import { UmbModalBaseElement as j } from "@umbraco-cms/backoffice/modal";
 import { DocumentService as b, DocumentVariantStateModel as S } from "@umbraco-cms/backoffice/external/backend-api";
 import { tryExecute as _, UmbApiError as q } from "@umbraco-cms/backoffice/resources";
 import { g as J, a as O } from "./fix-basket-BVviR5hL.js";
-import { a as I, d as k } from "./fix-locator-Bpm8Us4-.js";
-import "./field-change.element-DXy28TWX.js";
+import { a as I, d as k } from "./fix-locator-CxxtxmDz.js";
+import "./field-change.element-Cbv6S3ty.js";
 import { w as K } from "./wordsmith-styles-DOm0LlAo.js";
 var Q = Object.defineProperty, X = Object.getOwnPropertyDescriptor, N = (e) => {
   throw TypeError(e);
@@ -397,4 +397,4 @@ export {
   d as WordsmithApplyFixesModalElement,
   ue as default
 };
-//# sourceMappingURL=apply-fixes-modal.element-CKBpFAYQ.js.map
+//# sourceMappingURL=apply-fixes-modal.element-Bi9449ul.js.map

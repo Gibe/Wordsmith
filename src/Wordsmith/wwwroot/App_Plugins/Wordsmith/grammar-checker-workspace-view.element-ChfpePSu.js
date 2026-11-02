@@ -7,7 +7,7 @@ import { UmbVariantId as U } from "@umbraco-cms/backoffice/variant";
 import { c as G } from "./grammar-checker.client-B9mBlS1S.js";
 import { g as z, a as X } from "./ignored-words.client-BLRJJaxB.js";
 import { f as H, w as q } from "./issues-table.element-AxCREsGS.js";
-import { a as B, c as J } from "./fix-locator-Bpm8Us4-.js";
+import { a as B, c as J } from "./fix-locator-CxxtxmDz.js";
 import { i as Y, a as Q, t as y } from "./fix-basket-BVviR5hL.js";
 import { w as Z } from "./scan-result.utils-COXQOHlq.js";
 import { w as j } from "./wordsmith-styles-DOm0LlAo.js";
@@ -257,4 +257,4 @@ export {
   n as GrammarCheckerWorkspaceViewElement,
   yt as default
 };
-//# sourceMappingURL=grammar-checker-workspace-view.element-BFFyFP2E.js.map
+//# sourceMappingURL=grammar-checker-workspace-view.element-ChfpePSu.js.map
