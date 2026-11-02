@@ -40,8 +40,83 @@ export function diffWords(before: string, after: string): Array<DiffPart> {
   return parts;
 }
 
-/** Longest-common-subsequence diff of the part that differs. Fine for a field's worth of words. */
+/**
+ * The most cells the exact comparison may use (it needs one per pair of tokens). Beyond this, which takes a very long
+ * field with changes far apart, the matrix would use a lot of memory and freeze the page, so a cheaper comparison
+ * that finds the same edits in the usual case is used instead.
+ */
+const maxMatrixCells = 1_000_000;
+
+/** How far ahead, in tokens, the cheaper comparison looks for the two texts to meet up again after a change. */
+const resyncWindow = 200;
+
+/** How many tokens in a row must agree before the two texts are taken to have met up again. */
+const resyncRun = 6;
+
+/** Compares the part that differs: exactly when it is small enough, and with the cheaper comparison when not. */
 function diffMiddle(a: ReadonlyArray<string>, b: ReadonlyArray<string>): Array<DiffPart> {
+  return (a.length + 1) * (b.length + 1) > maxMatrixCells ? diffByResync(a, b) : diffExact(a, b);
+}
+
+/**
+ * Walks both texts together, and at a difference looks a short way ahead for where they agree again. That finds
+ * a handful of edits in a long field quickly and in little memory. A change it can't find the end of is shown
+ * as the rest of the text removed and the rest added, which is coarse but always correct.
+ */
+function diffByResync(a: ReadonlyArray<string>, b: ReadonlyArray<string>): Array<DiffPart> {
+  const parts: Array<DiffPart> = [];
+  let i = 0;
+  let j = 0;
+
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      push(parts, "same", a[i++]);
+      j++;
+      continue;
+    }
+
+    const meet = findResync(a, b, i, j);
+    if (!meet) {
+      break;
+    }
+
+    push(parts, "del", a.slice(i, meet.i).join(""));
+    push(parts, "ins", b.slice(j, meet.j).join(""));
+    i = meet.i;
+    j = meet.j;
+  }
+
+  push(parts, "del", a.slice(i).join(""));
+  push(parts, "ins", b.slice(j).join(""));
+  return parts;
+}
+
+/** The nearest place after (i, j) where the two texts agree for `resyncRun` tokens, nearest in total tokens skipped. */
+function findResync(a: ReadonlyArray<string>, b: ReadonlyArray<string>, i: number, j: number): { i: number; j: number } | undefined {
+  for (let skipped = 1; skipped <= resyncWindow; skipped++) {
+    for (let fromA = 0; fromA <= skipped; fromA++) {
+      const nextI = i + fromA;
+      const nextJ = j + skipped - fromA;
+      if (nextI >= a.length || nextJ >= b.length) {
+        continue;
+      }
+
+      let run = 0;
+      while (run < resyncRun && nextI + run < a.length && nextJ + run < b.length && a[nextI + run] === b[nextJ + run]) {
+        run++;
+      }
+
+      if (run === resyncRun || (nextI + run === a.length && nextJ + run === b.length && run > 0)) {
+        return { i: nextI, j: nextJ };
+      }
+    }
+  }
+
+  return undefined;
+}
+
+/** Longest-common-subsequence diff of the part that differs. Exact, and fine for a field's worth of words. */
+function diffExact(a: ReadonlyArray<string>, b: ReadonlyArray<string>): Array<DiffPart> {
   const lengths: Array<Array<number>> = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i--) {
     for (let j = b.length - 1; j >= 0; j--) {

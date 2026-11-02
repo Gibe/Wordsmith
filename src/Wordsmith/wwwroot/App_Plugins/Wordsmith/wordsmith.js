@@ -52,14 +52,14 @@ const e = [
     name: "Wordsmith Apply Fixes Modal",
     alias: "Wordsmith.Modal.ApplyFixes",
     type: "modal",
-    element: () => import("./apply-fixes-modal.element-Dorh6C1T.js")
+    element: () => import("./apply-fixes-modal.element-3mK7moaZ.js")
   },
   {
     // The lighter overlay on a node's Grammar tab. Its alias must match the modal token.
     name: "Wordsmith Preview Fixes Modal",
     alias: "Wordsmith.Modal.PreviewFixes",
     type: "modal",
-    element: () => import("./preview-fixes-modal.element-cw0sRBwK.js")
+    element: () => import("./preview-fixes-modal.element-CA3vXUFx.js")
   }
 ], s = [
   {

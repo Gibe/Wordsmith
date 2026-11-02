@@ -4,7 +4,7 @@ import { DocumentService as _, DocumentVariantStateModel as k } from "@umbraco-c
 import { tryExecute as y, UmbApiError as q } from "@umbraco-cms/backoffice/resources";
 import { g as J, b as v } from "./fix-basket-DBfkszst.js";
 import { a as I, d as E } from "./fix-locator-DEHrAK4-.js";
-import "./field-change.element-oPtq3Ms2.js";
+import "./field-change.element-DbA-KsEA.js";
 import { w as K } from "./wordsmith-styles-DOm0LlAo.js";
 var Q = Object.defineProperty, X = Object.getOwnPropertyDescriptor, N = (e) => {
   throw TypeError(e);
@@ -400,4 +400,4 @@ export {
   d as WordsmithApplyFixesModalElement,
   ue as default
 };
-//# sourceMappingURL=apply-fixes-modal.element-Dorh6C1T.js.map
+//# sourceMappingURL=apply-fixes-modal.element-3mK7moaZ.js.map

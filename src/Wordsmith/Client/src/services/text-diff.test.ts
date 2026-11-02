@@ -56,6 +56,50 @@ describe("diffWords", () => {
   });
 });
 
+describe("diffWords on long text", () => {
+  const words = (count: number, prefix: string) => Array.from({ length: count }, (_, index) => `${prefix}${index}`);
+
+  it("handles two small edits at opposite ends of a very long field without a huge comparison", () => {
+    const body = words(8000, "w");
+    const before = ["teh", ...body, "compnay"].join(" ");
+    const after = ["the", ...body, "company"].join(" ");
+
+    const started = performance.now();
+    const parts = diffWords(before, after);
+    const took = performance.now() - started;
+
+    expect(join(beforeParts(parts))).toBe(before);
+    expect(join(afterParts(parts))).toBe(after);
+    expect(parts.filter((part) => part.type === "del").map((part) => part.text)).toEqual(["teh", "compnay"]);
+    expect(parts.filter((part) => part.type === "ins").map((part) => part.text)).toEqual(["the", "company"]);
+    expect(took).toBeLessThan(1000);
+  });
+
+  it("keeps before and after exact when several edits are spread through a long field", () => {
+    const before = words(3000, "w");
+    const after = [...before];
+    for (const index of [10, 700, 1500, 2400, 2990]) {
+      after[index] = `${after[index]}x`;
+    }
+
+    const parts = diffWords(before.join(" "), after.join(" "));
+
+    expect(join(beforeParts(parts))).toBe(before.join(" "));
+    expect(join(afterParts(parts))).toBe(after.join(" "));
+    expect(parts.filter((part) => part.type === "del")).toHaveLength(5);
+  });
+
+  it("still gives a correct, if coarse, answer when two long texts have little in common", () => {
+    const before = words(1500, "a").join(" ");
+    const after = words(1500, "b").join(" ");
+
+    const parts = diffWords(before, after);
+
+    expect(join(beforeParts(parts))).toBe(before);
+    expect(join(afterParts(parts))).toBe(after);
+  });
+});
+
 describe("trimContext", () => {
   const long = (count: number, word: string) => Array.from({ length: count }, (_, i) => `${word}${i}`).join(" ");
 
