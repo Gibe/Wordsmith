@@ -1,6 +1,6 @@
 import { LitElement as $, nothing as v, html as p, css as P, property as m, customElement as E } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin as k } from "@umbraco-cms/backoffice/element-api";
-import { d as y } from "./fix-locator-CxxtxmDz.js";
+import { d as y } from "./fix-locator-DEHrAK4-.js";
 import { w as z } from "./wordsmith-styles-DOm0LlAo.js";
 function f(e) {
   return e.match(/\s+|[^\s]+/g) ?? [];
@@ -171,4 +171,4 @@ u([
 c = u([
   E("wordsmith-field-change")
 ], c);
-//# sourceMappingURL=field-change.element-Cbv6S3ty.js.map
+//# sourceMappingURL=field-change.element-oPtq3Ms2.js.map

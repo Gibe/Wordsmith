@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { GrammarIssue, ScanResult } from "./grammar-checker.types.js";
 import { flattenIssues, withoutIssues } from "./issue-rows.js";
-import { groupByPage, isFixable, suggestionsFor, summariseChoices, toFixChoice, toFixRequest } from "./fix-basket.js";
+import { groupByPage, isFixable, refreshChoices, suggestionsFor, summariseChoices, toFixChoice, toFixRequest } from "./fix-basket.js";
 
 function issue(originalText: string, overrides: Partial<GrammarIssue> = {}): GrammarIssue {
   return {
@@ -33,6 +33,37 @@ function scan(...pages: Array<{ id: string; name: string; issues: Array<GrammarI
     })),
   };
 }
+
+describe("refreshChoices", () => {
+  it("brings each choice up to date with its row, keeping the suggestion chosen", () => {
+    const result = scan({ id: "a", name: "A", issues: [issue("teh", { suggestions: ["the", "tea"], occurrenceIndex: 1 })] });
+    const [row] = flattenIssues(result);
+    const choices = new Map([[row.id, toFixChoice(row, "tea")]]);
+
+    const updated = flattenIssues({ ...result, pages: [{ ...result.pages[0], issues: [{ ...row.issue, occurrenceIndex: 0 }] }] });
+    const refreshed = refreshChoices(updated, choices);
+
+    expect(refreshed.get(row.id)).toMatchObject({ suggestion: "tea", occurrenceIndex: 0 });
+  });
+
+  it("drops a choice whose row is gone", () => {
+    const result = scan({ id: "a", name: "A", issues: [issue("one", { offset: 0 }), issue("two", { offset: 10 })] });
+    const rows = flattenIssues(result);
+    const choices = new Map(rows.map((row) => [row.id, toFixChoice(row, "x")]));
+
+    const refreshed = refreshChoices([rows[0]], choices);
+
+    expect([...refreshed.keys()]).toEqual([rows[0].id]);
+  });
+
+  it("returns the same map when nothing has changed", () => {
+    const result = scan({ id: "a", name: "A", issues: [issue("one")] });
+    const [row] = flattenIssues(result);
+    const choices = new Map([[row.id, toFixChoice(row, "x")]]);
+
+    expect(refreshChoices([row], choices)).toBe(choices);
+  });
+});
 
 describe("row ids", () => {
   it("stay the same when other issues are removed from the result", () => {

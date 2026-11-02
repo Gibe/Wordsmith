@@ -48,6 +48,28 @@ export function toFixRequest(choice: FixChoice): FixRequest {
   };
 }
 
+/**
+ * The added fixes, brought up to date with the rows they came from: a fix whose issue has gone from the results is
+ * dropped, and the rest take the row's current occurrence number (applying other fixes can change it). Keeps the
+ * suggestion chosen. Returns the same map if nothing differs.
+ */
+export function refreshChoices(rows: ReadonlyArray<IssueRow>, choices: ReadonlyMap<string, FixChoice>): ReadonlyMap<string, FixChoice> {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const refreshed = new Map<string, FixChoice>();
+
+  for (const [id, choice] of choices) {
+    const row = byId.get(id);
+    if (row) {
+      refreshed.set(id, toFixChoice(row, choice.suggestion));
+    }
+  }
+
+  const unchanged =
+    refreshed.size === choices.size &&
+    [...refreshed].every(([id, choice]) => choices.get(id)?.occurrenceIndex === choice.occurrenceIndex);
+  return unchanged ? choices : refreshed;
+}
+
 export interface PageFixes {
   pageId: string;
   pageName: string;

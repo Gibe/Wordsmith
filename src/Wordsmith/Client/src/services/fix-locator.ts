@@ -55,12 +55,21 @@ export interface FieldChange {
   fixIds: Array<string>;
 }
 
+/** The occurrence number an issue should use from now on, now that fixes have changed its field. */
+export interface RebasedOccurrence {
+  id: string;
+  /** Null when it can't be worked out, for example because the fix changed the very text the issue is about. */
+  occurrenceIndex: number | null;
+}
+
 export interface ApplyFixesResult {
   /** A copy of the input values with the fixes applied. The input is never changed. */
   values: Array<DocumentValue>;
   changes: Array<FieldChange>;
   applied: Array<string>;
   failed: Array<FixFailure>;
+  /** For issues that are still to be fixed, in fields that were changed: their occurrence number in the new text. */
+  rebased: Array<RebasedOccurrence>;
 }
 
 const pathSeparator = " > ";
@@ -125,10 +134,17 @@ export function findOccurrences(text: string, needle: string): Array<number> {
 /**
  * Applies `fixes` to the invariant values of a document. Fixes that can't be applied safely are returned in
  * `failed` with the reason, and everything else is left exactly as it was.
+ *
+ * `others` are issues that are not being fixed now but may be later. Fixing text changes how many times it
+ * appears before them, so for each one in a field that changed, `rebased` says which occurrence it is now.
  */
-export function applyFixesToValues(values: ReadonlyArray<DocumentValue>, fixes: ReadonlyArray<FixRequest>): ApplyFixesResult {
+export function applyFixesToValues(
+  values: ReadonlyArray<DocumentValue>,
+  fixes: ReadonlyArray<FixRequest>,
+  others: ReadonlyArray<FixRequest> = [],
+): ApplyFixesResult {
   const copy = JSON.parse(JSON.stringify(values)) as Array<DocumentValue>;
-  const result: ApplyFixesResult = { values: copy, changes: [], applied: [], failed: [] };
+  const result: ApplyFixesResult = { values: copy, changes: [], applied: [], failed: [], rebased: [] };
 
   const byField = new Map<string, Array<FixRequest>>();
   for (const fix of fixes) {
@@ -144,9 +160,14 @@ export function applyFixesToValues(values: ReadonlyArray<DocumentValue>, fixes: 
       continue;
     }
 
-    const outcome = applyToField(target.field, fieldFixes);
+    const outcome = applyToField(
+      target.field,
+      fieldFixes,
+      others.filter((other) => other.propertyPath === path),
+    );
     result.applied.push(...outcome.applied);
     result.failed.push(...outcome.failed);
+    result.rebased.push(...outcome.rebased);
 
     if (outcome.newText !== undefined) {
       target.write(outcome.newText);
@@ -402,12 +423,22 @@ interface PlannedEdit {
   segment: number;
   start: number;
   length: number;
+  /** Where the flagged text is in the collapsed, joined text of the whole field, and how long it is there. */
+  joinedStart: number;
+  joinedLength: number;
 }
 
 function applyToField(
   field: FieldText,
   fixes: ReadonlyArray<FixRequest>,
-): { newText?: string; newSegments: Array<string>; applied: Array<string>; failed: Array<FixFailure> } {
+  others: ReadonlyArray<FixRequest>,
+): {
+  newText?: string;
+  newSegments: Array<string>;
+  applied: Array<string>;
+  failed: Array<FixFailure>;
+  rebased: Array<RebasedOccurrence>;
+} {
   const failed: Array<FixFailure> = [];
   const collapsed = field.segments.map(collapseWhitespace);
   const searchable = collapsed.map((piece) => piece.text);
@@ -445,7 +476,7 @@ function applyToField(
     const inSegment = position - starts[segment];
     const start = collapsed[segment].starts[inSegment];
     const end = collapsed[segment].ends[inSegment + needle.length - 1];
-    planned.push({ fix, segment, start, length: end - start });
+    planned.push({ fix, segment, start, length: end - start, joinedStart: position, joinedLength: needle.length });
   }
 
   // Two fixes can't change the same characters: keep the earlier one.
@@ -461,7 +492,7 @@ function applyToField(
   }
 
   if (kept.length === 0) {
-    return { newSegments: field.segments, applied: [], failed };
+    return { newSegments: field.segments, applied: [], failed, rebased: [] };
   }
 
   // Replace from the end of each piece backwards, so earlier positions stay valid.
@@ -471,12 +502,62 @@ function applyToField(
     newSegments[edit.segment] = text.slice(0, edit.start) + edit.fix.suggestion + text.slice(edit.start + edit.length);
   }
 
+  const keptIds = new Set(kept.map((edit) => edit.fix.id));
+  const stillToFix = [...fixes.filter((fix) => !keptIds.has(fix.id)), ...others];
+
   return {
     newText: field.write(newSegments),
     newSegments,
     applied: kept.map((edit) => edit.fix.id),
     failed,
+    rebased: rebaseOccurrences(joined, kept, stillToFix),
   };
+}
+
+/**
+ * Works out where each issue that is still to be fixed falls once the `edits` have been made, and so which
+ * occurrence of its text it is in the new field text. Everything is in the collapsed, joined text, which is
+ * how the scan counts occurrences.
+ */
+function rebaseOccurrences(
+  joined: string,
+  edits: ReadonlyArray<PlannedEdit>,
+  stillToFix: ReadonlyArray<FixRequest>,
+): Array<RebasedOccurrence> {
+  // The field's text after the edits, built from the end so the positions in front stay valid.
+  let newJoined = joined;
+  for (const edit of [...edits].reverse()) {
+    newJoined =
+      newJoined.slice(0, edit.joinedStart) +
+      collapseWhitespace(edit.fix.suggestion).text +
+      newJoined.slice(edit.joinedStart + edit.joinedLength);
+  }
+
+  return stillToFix.map((fix) => {
+    const needle = collapseWhitespace(fix.originalText).text;
+    const before = findOccurrences(joined, needle);
+    const position = fix.occurrenceIndex === undefined || fix.occurrenceIndex === null
+      ? before.length === 1
+        ? before[0]
+        : undefined
+      : before[fix.occurrenceIndex];
+
+    if (position === undefined) {
+      return { id: fix.id, occurrenceIndex: null };
+    }
+
+    // Changed by one of the edits: it isn't the same text any more.
+    if (edits.some((edit) => edit.joinedStart < position + needle.length && position < edit.joinedStart + edit.joinedLength)) {
+      return { id: fix.id, occurrenceIndex: null };
+    }
+
+    const moved = edits
+      .filter((edit) => edit.joinedStart + edit.joinedLength <= position)
+      .reduce((sum, edit) => sum + collapseWhitespace(edit.fix.suggestion).text.length - edit.joinedLength, 0);
+    const index = findOccurrences(newJoined, needle).indexOf(position + moved);
+
+    return { id: fix.id, occurrenceIndex: index >= 0 ? index : null };
+  });
 }
 
 function segmentStarts(segments: ReadonlyArray<string>): Array<number> {

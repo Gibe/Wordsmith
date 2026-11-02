@@ -24,8 +24,8 @@ import {
 import { addIgnoredWord, getIgnoredWords } from "../services/ignored-words.client.js";
 import "../components/fix-bar.element.js";
 import type { AddFixDetail } from "../components/issues-table.element.js";
-import { isFixable, summariseChoices, toFixChoice, type FixChoice } from "../services/fix-basket.js";
-import { flattenIssues, withoutIssues, type IssueRow } from "../services/issue-rows.js";
+import { isFixable, refreshChoices, suggestionsFor, summariseChoices, toFixChoice, type FixChoice } from "../services/fix-basket.js";
+import { flattenIssues, withOccurrenceIndexes, withoutIssues, type IssueRow } from "../services/issue-rows.js";
 import { describeScanProgress, newScanId } from "../services/scan-progress.js";
 import { withoutIgnoredWord } from "../services/scan-result.utils.js";
 import "../components/issues-table.element.js";
@@ -91,11 +91,9 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
     this._result = result;
     this._rows = flattenIssues(result);
 
-    // A fix for an issue that is no longer in the results (ignored, or applied) has nothing to apply to.
-    const stillThere = new Set(this._rows.map((row) => row.id));
-    if ([...this._fixes.keys()].some((id) => !stillThere.has(id))) {
-      this._fixes = new Map([...this._fixes].filter(([id]) => stillThere.has(id)));
-    }
+    // A fix for an issue that is no longer in the results (ignored, or applied) has nothing to apply to, and the
+    // rest take the issue's current occurrence number.
+    this._fixes = refreshChoices(this._rows, this._fixes);
   }
 
   /** A different report means different issues: the basket belongs to the one it was filled from. */
@@ -249,9 +247,15 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
       return;
     }
 
+    // The rest of the fixable issues on those pages: applying fixes changes which occurrence they are.
+    const pageIds = new Set(fixes.map((fix) => fix.pageId));
+    const others = this._rows
+      .filter((row) => pageIds.has(row.pageId) && isFixable(row.issue) && !this._fixes.has(row.id))
+      .map((row) => toFixChoice(row, suggestionsFor(row.issue)[0]));
+
     let outcome;
     try {
-      outcome = await umbOpenModal(this, WORDSMITH_APPLY_FIXES_MODAL, { data: { fixes } });
+      outcome = await umbOpenModal(this, WORDSMITH_APPLY_FIXES_MODAL, { data: { fixes, others } });
     } catch {
       return; // Cancelled: nothing was changed.
     }
@@ -265,10 +269,12 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
       this.#onRemoveFix(id);
     }
 
-    // Those issues are fixed now, so take them out of the results. (The saved report in the history is a
-    // snapshot of the scan and isn't changed; a new scan gives a fresh one.)
+    // Those issues are fixed now, so take them out of the results, and bring the occurrence numbers of the ones
+    // left up to date. (The saved report in the history is a snapshot of the scan and isn't changed, and a new
+    // scan gives a fresh one.)
     if (outcome.appliedIds.length > 0 && this._result) {
-      this.#setResult(withoutIssues(this._result, new Set(outcome.appliedIds)));
+      const rebased = new Map(outcome.rebased.map((entry) => [entry.id, entry.occurrenceIndex]));
+      this.#setResult(withoutIssues(withOccurrenceIndexes(this._result, rebased), new Set(outcome.appliedIds)));
     }
 
     const fixed = `${outcome.appliedIds.length} fix${outcome.appliedIds.length === 1 ? "" : "es"}`;

@@ -58,6 +58,30 @@ export function withoutIssues(result: ScanResult, rowIds: ReadonlySet<string>): 
   return { ...result, pages, totalIssues: Math.max(0, result.totalIssues - removed.size) };
 }
 
+/**
+ * A copy of the result in which the issues whose rows have these ids use the occurrence number given, which
+ * is how many times their text appears before them. Applying a fix changes that count for the issues after
+ * it, so what is left has to be brought up to date before it is applied in turn. A null clears the number
+ * (it can't be worked out). Row ids stay the same. The result passed in is not changed.
+ */
+export function withOccurrenceIndexes(result: ScanResult, updates: ReadonlyMap<string, number | null>): ScanResult {
+  if (updates.size === 0) {
+    return result;
+  }
+
+  const byIssue = new Map<GrammarIssue, GrammarIssue>();
+  for (const row of flattenIssues(result)) {
+    if (updates.has(row.id)) {
+      byIssue.set(row.issue, { ...row.issue, occurrenceIndex: updates.get(row.id) });
+    }
+  }
+
+  return {
+    ...result,
+    pages: result.pages.map((page) => ({ ...page, issues: page.issues.map((issue) => byIssue.get(issue) ?? issue) })),
+  };
+}
+
 /** How many pages of `pageSize` it takes to show `total` items; always at least 1. */
 export function pageCount(total: number, pageSize: number): number {
   return Math.max(1, Math.ceil(total / Math.max(1, pageSize)));

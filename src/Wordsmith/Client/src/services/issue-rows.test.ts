@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GrammarIssue, ScanResult } from "./grammar-checker.types.js";
-import { flattenIssues, pageCount, pageSlice } from "./issue-rows.js";
+import { flattenIssues, pageCount, pageSlice, withOccurrenceIndexes } from "./issue-rows.js";
 
 function issue(originalText: string): GrammarIssue {
   return {
@@ -58,6 +58,50 @@ describe("flattenIssues", () => {
 
   it("skips pages with no issues", () => {
     expect(flattenIssues(scan({ id: "a", name: "Empty", issues: [] }))).toEqual([]);
+  });
+});
+
+describe("withOccurrenceIndexes", () => {
+  function withIndexes(): ScanResult {
+    const result = scan({ id: "p1", name: "Page 1", issues: ["teh", "teh", "wrongg"] });
+    result.pages[0].issues[0].occurrenceIndex = 0;
+    result.pages[0].issues[1].occurrenceIndex = 1;
+    result.pages[0].issues[2].occurrenceIndex = 0;
+    return result;
+  }
+
+  it("gives the named issues their new occurrence number and leaves the rest", () => {
+    const result = withIndexes();
+    const rows = flattenIssues(result);
+
+    const updated = withOccurrenceIndexes(result, new Map([[rows[1].id, 0]]));
+
+    expect(updated.pages[0].issues.map((i) => i.occurrenceIndex)).toEqual([0, 0, 0]);
+  });
+
+  it("can clear the number when it isn't known", () => {
+    const result = withIndexes();
+    const rows = flattenIssues(result);
+
+    const updated = withOccurrenceIndexes(result, new Map([[rows[0].id, null]]));
+
+    expect(updated.pages[0].issues[0].occurrenceIndex).toBeNull();
+  });
+
+  it("doesn't change the result passed in, and keeps row ids the same", () => {
+    const result = withIndexes();
+    const rows = flattenIssues(result);
+
+    const updated = withOccurrenceIndexes(result, new Map([[rows[1].id, 0]]));
+
+    expect(result.pages[0].issues[1].occurrenceIndex).toBe(1);
+    expect(flattenIssues(updated).map((row) => row.id)).toEqual(rows.map((row) => row.id));
+  });
+
+  it("returns the same result when there is nothing to change", () => {
+    const result = withIndexes();
+
+    expect(withOccurrenceIndexes(result, new Map())).toBe(result);
   });
 });
 

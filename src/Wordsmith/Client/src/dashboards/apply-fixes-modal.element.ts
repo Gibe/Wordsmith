@@ -28,6 +28,8 @@ interface PageEntry {
   pageName: string;
   editPath: string;
   choices: Array<FixChoice>;
+  /** Other fixable issues on this page that aren't part of this apply: their occurrence numbers need rebasing. */
+  others: Array<FixChoice>;
   loadError?: string;
   document?: DocumentResponseModel;
   result?: ApplyFixesResult;
@@ -102,13 +104,14 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
     // The modal's data arrives after the element is created, so wait for it.
     if (!this.#started && this.data?.fixes) {
       this.#started = true;
-      void this.#load(this.data.fixes);
+      void this.#load(this.data.fixes, this.data.others ?? []);
     }
   }
 
-  async #load(fixes: Array<FixChoice>) {
+  async #load(fixes: Array<FixChoice>, others: Array<FixChoice>) {
     const pages: Array<PageEntry> = groupByPage(fixes).map((page) => ({
       ...page,
+      others: others.filter((other) => other.pageId === page.pageId),
       state: "draft",
       publish: { eligible: false, cultures: [] },
     }));
@@ -129,7 +132,7 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
         }
 
         page.document = data;
-        page.fullResult = applyFixesToValues(data.values, page.choices.map(toFixRequest));
+        page.fullResult = applyFixesToValues(data.values, page.choices.map(toFixRequest), page.others.map(toFixRequest));
         page.result = page.fullResult;
         Object.assign(page, planPublishing(data));
       }),
@@ -165,6 +168,7 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
         ...this._pages.filter((page) => this._excluded.has(page.pageId)).flatMap((page) => page.choices.map((choice) => choice.id)),
         ...this._leftOut,
       ],
+      rebased: pages.filter((page) => page.outcome?.saved).flatMap((page) => page.result?.rebased ?? []),
       savedPages: pages.filter((page) => page.outcome?.saved).length,
       publishedPages: pages.filter((page) => page.outcome?.published).length,
       failedPages: pages
@@ -239,9 +243,11 @@ export class WordsmithApplyFixesModalElement extends UmbModalBaseElement<ApplyFi
   /** Works out again what a page's remaining fixes do, now that some have been left out. */
   #recompute(page: PageEntry) {
     if (page.document) {
+      // Fixes the user left out stay in the results, so they are among the ones whose numbers need rebasing.
       page.result = applyFixesToValues(
         page.document.values,
         page.choices.filter((choice) => !this._leftOut.has(choice.id)).map(toFixRequest),
+        [...page.others, ...page.choices.filter((choice) => this._leftOut.has(choice.id))].map(toFixRequest),
       );
     }
   }

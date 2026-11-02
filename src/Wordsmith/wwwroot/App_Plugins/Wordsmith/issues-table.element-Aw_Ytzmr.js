@@ -1,12 +1,12 @@
 import { LitElement as P, nothing as r, html as o, css as k, property as h, customElement as A, state as C } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin as F } from "@umbraco-cms/backoffice/element-api";
 import { w as E } from "./wordsmith-styles-DOm0LlAo.js";
-import { i as _, b as T } from "./fix-basket-BVviR5hL.js";
-import { i as G } from "./scan-result.utils-COXQOHlq.js";
-var U = Object.defineProperty, j = Object.getOwnPropertyDescriptor, m = (e, t, i, s) => {
-  for (var a = s > 1 ? void 0 : s ? j(t, i) : t, n = e.length - 1, c; n >= 0; n--)
+import { i as _, a as T } from "./fix-basket-DBfkszst.js";
+import { i as U } from "./scan-result.utils-COXQOHlq.js";
+var j = Object.defineProperty, H = Object.getOwnPropertyDescriptor, m = (e, t, i, s) => {
+  for (var a = s > 1 ? void 0 : s ? H(t, i) : t, n = e.length - 1, c; n >= 0; n--)
     (c = e[n]) && (a = (s ? c(t, i, a) : c(a)) || a);
-  return s && a && U(t, i, a), a;
+  return s && a && j(t, i, a), a;
 };
 let g = class extends F(P) {
   constructor() {
@@ -78,7 +78,7 @@ m([
 g = m([
   A("wordsmith-fix-bar")
 ], g);
-function H(e) {
+function N(e) {
   if (!e)
     return [];
   const t = /* @__PURE__ */ new Map();
@@ -96,7 +96,7 @@ function H(e) {
   );
 }
 function te(e, t) {
-  const i = new Set(H(e).filter((a) => t.has(a.id)).map((a) => a.issue));
+  const i = new Set(N(e).filter((a) => t.has(a.id)).map((a) => a.issue));
   if (i.size === 0)
     return e;
   const s = e.pages.flatMap((a) => {
@@ -105,26 +105,37 @@ function te(e, t) {
   });
   return { ...e, pages: s, totalIssues: Math.max(0, e.totalIssues - i.size) };
 }
-function w(e, t) {
+function ie(e, t) {
+  if (t.size === 0)
+    return e;
+  const i = /* @__PURE__ */ new Map();
+  for (const s of N(e))
+    t.has(s.id) && i.set(s.issue, { ...s.issue, occurrenceIndex: t.get(s.id) });
+  return {
+    ...e,
+    pages: e.pages.map((s) => ({ ...s, issues: s.issues.map((a) => i.get(a) ?? a) }))
+  };
+}
+function v(e, t) {
   return Math.max(1, Math.ceil(e / Math.max(1, t)));
 }
 function Y(e, t, i) {
-  const s = Math.max(1, i), a = Math.min(Math.max(1, t), w(e.length, s));
+  const s = Math.max(1, i), a = Math.min(Math.max(1, t), v(e.length, s));
   return e.slice((a - 1) * s, a * s);
 }
-var q = Object.defineProperty, J = Object.getOwnPropertyDescriptor, N = (e) => {
+var q = Object.defineProperty, J = Object.getOwnPropertyDescriptor, O = (e) => {
   throw TypeError(e);
 }, d = (e, t, i, s) => {
   for (var a = s > 1 ? void 0 : s ? J(t, i) : t, n = e.length - 1, c; n >= 0; n--)
     (c = e[n]) && (a = (s ? c(t, i, a) : c(a)) || a);
   return s && a && q(t, i, a), a;
-}, z = (e, t, i) => t.has(e) || N("Cannot " + i), S = (e, t, i) => (z(e, t, "read from private field"), i ? i.call(e) : t.get(e)), v = (e, t, i) => t.has(e) ? N("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, i), K = (e, t, i, s) => (z(e, t, "write to private field"), t.set(e, i), i), u = (e, t, i) => (z(e, t, "access private method"), i), f, y, l, b, x, $, I, O, W, L, B, R, D;
-function M(e) {
+}, I = (e, t, i) => t.has(e) || O("Cannot " + i), z = (e, t, i) => (I(e, t, "read from private field"), i ? i.call(e) : t.get(e)), $ = (e, t, i) => t.has(e) ? O("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, i), K = (e, t, i, s) => (I(e, t, "write to private field"), t.set(e, i), i), u = (e, t, i) => (I(e, t, "access private method"), i), b, y, l, f, x, w, M, W, L, B, R, D, G;
+function S(e) {
   return e.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 }
 let p = class extends F(P) {
   constructor() {
-    super(...arguments), v(this, l), this.rows = [], this.showPage = !1, this.canIgnore = !1, this.showFixes = !1, this.fixes = /* @__PURE__ */ new Map(), this.pageSize = 25, this._page = 1, v(this, f, /* @__PURE__ */ new Map()), this._choices = /* @__PURE__ */ new Map(), v(this, y, (e) => {
+    super(...arguments), $(this, l), this.rows = [], this.showPage = !1, this.canIgnore = !1, this.showFixes = !1, this.fixes = /* @__PURE__ */ new Map(), this.pageSize = 25, this._page = 1, $(this, b, /* @__PURE__ */ new Map()), this._choices = /* @__PURE__ */ new Map(), $(this, y, (e) => {
       this._page = e.target.current;
     });
   }
@@ -133,14 +144,14 @@ let p = class extends F(P) {
       const t = /* @__PURE__ */ new Map();
       for (const i of this.rows.filter((s) => _(s.issue)))
         t.set(i.pageId, [...t.get(i.pageId) ?? [], i]);
-      K(this, f, t);
+      K(this, b, t);
     }
-    (e.has("rows") || e.has("pageSize")) && (this._page = Math.min(this._page, w(this.rows.length, this.pageSize)));
+    (e.has("rows") || e.has("pageSize")) && (this._page = Math.min(this._page, v(this.rows.length, this.pageSize)));
   }
   render() {
     if (this.rows.length === 0)
       return o`<p class="empty">No issues to show.</p>`;
-    const e = w(this.rows.length, this.pageSize), t = Math.min(this._page, e), i = (t - 1) * this.pageSize + 1, s = Math.min(t * this.pageSize, this.rows.length);
+    const e = v(this.rows.length, this.pageSize), t = Math.min(this._page, e), i = (t - 1) * this.pageSize + 1, s = Math.min(t * this.pageSize, this.rows.length);
     return o`
       <uui-table aria-label="Spelling and grammar issues">
         <uui-table-head>
@@ -151,55 +162,55 @@ let p = class extends F(P) {
           <uui-table-head-cell>Flagged</uui-table-head-cell>
           <uui-table-head-cell>Suggestion</uui-table-head-cell>
           <uui-table-head-cell>Message</uui-table-head-cell>
-          ${this.canIgnore || this.showFixes ? u(this, l, D).call(this) : r}
+          ${this.canIgnore || this.showFixes ? u(this, l, G).call(this) : r}
         </uui-table-head>
         ${Y(this.rows, t, this.pageSize).map((a, n, c) => o`
-          ${this.showPage && (n === 0 || c[n - 1].pageId !== a.pageId) ? u(this, l, B).call(this, a) : r}
-          ${u(this, l, R).call(this, a)}
+          ${this.showPage && (n === 0 || c[n - 1].pageId !== a.pageId) ? u(this, l, R).call(this, a) : r}
+          ${u(this, l, D).call(this, a)}
         `)}
       </uui-table>
       ${e > 1 ? o`
             <div class="pagination">
               <span class="muted">Showing ${i}-${s} of ${this.rows.length} issues</span>
-              <uui-pagination .total=${e} .current=${t} @change=${S(this, y)}></uui-pagination>
+              <uui-pagination .total=${e} .current=${t} @change=${z(this, y)}></uui-pagination>
             </div>
           ` : r}
     `;
   }
 };
-f = /* @__PURE__ */ new WeakMap();
+b = /* @__PURE__ */ new WeakMap();
 y = /* @__PURE__ */ new WeakMap();
 l = /* @__PURE__ */ new WeakSet();
-b = function(e, t) {
+f = function(e, t) {
   this.dispatchEvent(new CustomEvent(e, { detail: t, bubbles: !0, composed: !0 }));
 };
 x = function(e) {
   const t = T(e.issue), i = this.fixes.get(e.id) ?? this._choices.get(e.id);
   return i && t.includes(i) ? i : t[0];
 };
-$ = function(e) {
+w = function(e) {
   return e.filter((t) => _(t.issue) && !this.fixes.has(t.id)).map((t) => ({ row: t, suggestion: u(this, l, x).call(this, t) }));
 };
-I = function(e) {
-  const t = u(this, l, $).call(this, e);
-  t.length > 0 && u(this, l, b).call(this, "add-fixes", t);
+M = function(e) {
+  const t = u(this, l, w).call(this, e);
+  t.length > 0 && u(this, l, f).call(this, "add-fixes", t);
 };
-O = function(e, t) {
-  this._choices = new Map(this._choices).set(e.id, t), this.fixes.has(e.id) && u(this, l, b).call(this, "add-fix", { row: e, suggestion: t });
+W = function(e, t) {
+  this._choices = new Map(this._choices).set(e.id, t), this.fixes.has(e.id) && u(this, l, f).call(this, "add-fix", { row: e, suggestion: t });
 };
-W = function(e) {
+L = function(e) {
   const t = T(e.issue);
   if (this.showFixes && t.length > 1) {
     const i = u(this, l, x).call(this, e);
     return o`<uui-select
         label=${`Suggestion for ${e.issue.originalText}`}
         .options=${t.map((s) => ({ name: s, value: s, selected: s === i }))}
-        @change=${(s) => u(this, l, O).call(this, e, s.target.value)}
+        @change=${(s) => u(this, l, W).call(this, e, s.target.value)}
       ></uui-select>`;
   }
   return t[0] ? o`<span class="suggested">${t[0]}</span>` : o`<span class="muted">-</span>`;
 };
-L = function(e) {
+B = function(e) {
   const { issue: t } = e, i = this.fixes.has(e.id);
   return o`
       <uui-table-cell class="actions">
@@ -208,28 +219,28 @@ L = function(e) {
                 look="primary"
                 color="positive"
                 label=${`Remove the fix for ${t.originalText}`}
-                @click=${() => u(this, l, b).call(this, "remove-fix", e.id)}
+                @click=${() => u(this, l, f).call(this, "remove-fix", e.id)}
               ><uui-icon name="icon-check"></uui-icon> Added</uui-button>` : o`<uui-button
                 compact
                 look="outline"
                 color="positive"
                 label=${`Add the fix for ${t.originalText}`}
-                @click=${() => u(this, l, b).call(this, "add-fix", { row: e, suggestion: u(this, l, x).call(this, e) })}
+                @click=${() => u(this, l, f).call(this, "add-fix", { row: e, suggestion: u(this, l, x).call(this, e) })}
               >Add fix</uui-button>` : r}
-        ${this.canIgnore && G(t) ? o`<uui-button
+        ${this.canIgnore && U(t) ? o`<uui-button
               compact
               look="outline"
               label=${`Ignore the word ${t.originalText} everywhere`}
-              @click=${() => u(this, l, b).call(this, "ignore-word", t.originalText)}
+              @click=${() => u(this, l, f).call(this, "ignore-word", t.originalText)}
             >Ignore word</uui-button>` : r}
       </uui-table-cell>
     `;
 };
-B = function(e) {
-  const t = S(this, f).get(e.pageId) ?? [];
+R = function(e) {
+  const t = z(this, b).get(e.pageId) ?? [];
   if (!this.showFixes || t.length < 2)
     return r;
-  const i = u(this, l, $).call(this, t).length;
+  const i = u(this, l, w).call(this, t).length;
   return o`
       <uui-table-row class="page-group">
         <uui-table-cell><a href=${e.editPath}>${e.pageName}</a></uui-table-cell>
@@ -246,38 +257,38 @@ B = function(e) {
             color="positive"
             label=${`Add all the fixes on ${e.pageName}`}
             ?disabled=${i === 0}
-            @click=${() => u(this, l, I).call(this, t)}
+            @click=${() => u(this, l, M).call(this, t)}
           >${i === 0 ? "All added" : `Add all ${i}`}</uui-button>
         </uui-table-cell>
       </uui-table-row>
     `;
 };
-R = function(e) {
+D = function(e) {
   const { issue: t } = e;
   return o`
       <uui-table-row>
         ${this.showPage ? o`<uui-table-cell><a href=${e.editPath}>${e.pageName}</a></uui-table-cell>` : r}
         <uui-table-cell class="field">${t.propertyAlias}</uui-table-cell>
-        <uui-table-cell><span class="pill pill--${M(t.issueType)}">${t.issueType}</span></uui-table-cell>
-        <uui-table-cell><span class="pill pill--source-${M(t.source)}">${t.source}</span></uui-table-cell>
+        <uui-table-cell><span class="pill pill--${S(t.issueType)}">${t.issueType}</span></uui-table-cell>
+        <uui-table-cell><span class="pill pill--source-${S(t.source)}">${t.source}</span></uui-table-cell>
         <uui-table-cell>${t.originalText ? o`<span class="flagged">${t.originalText}</span>` : r}</uui-table-cell>
-        <uui-table-cell>${u(this, l, W).call(this, e)}</uui-table-cell>
+        <uui-table-cell>${u(this, l, L).call(this, e)}</uui-table-cell>
         <uui-table-cell class="message">${t.message}</uui-table-cell>
-        ${this.canIgnore || this.showFixes ? u(this, l, L).call(this, e) : r}
+        ${this.canIgnore || this.showFixes ? u(this, l, B).call(this, e) : r}
       </uui-table-row>
     `;
 };
-D = function() {
-  const e = this.showFixes ? u(this, l, $).call(this, this.rows).length : 0;
+G = function() {
+  const e = this.showFixes ? u(this, l, w).call(this, this.rows).length : 0;
   return o`
       <uui-table-head-cell class="actions">
-        ${this.showFixes && S(this, f).size > 0 ? o`<uui-button
+        ${this.showFixes && z(this, b).size > 0 ? o`<uui-button
               compact
               look="outline"
               color="positive"
               label="Add all the fixes in this report"
               ?disabled=${e === 0}
-              @click=${() => u(this, l, I).call(this, this.rows)}
+              @click=${() => u(this, l, M).call(this, this.rows)}
             >${e === 0 ? "All added" : `Add all ${e}`}</uui-button>` : r}
       </uui-table-head-cell>
     `;
@@ -381,7 +392,8 @@ p = d([
   A("wordsmith-issues-table")
 ], p);
 export {
-  H as f,
+  ie as a,
+  N as f,
   te as w
 };
-//# sourceMappingURL=issues-table.element-AxCREsGS.js.map
+//# sourceMappingURL=issues-table.element-Aw_Ytzmr.js.map

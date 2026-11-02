@@ -207,6 +207,105 @@ describe("runs of whitespace", () => {
   });
 });
 
+describe("rebasing the occurrence of issues that are still to be fixed", () => {
+  // An issue says "this is the Nth time this text appears". Once a fix has changed the field, that
+  // count can be out by one, so the locator hands back the numbers to use from then on.
+  const rebased = (result: { rebased: Array<{ id: string; occurrenceIndex: number | null }> }, id: string) =>
+    result.rebased.find((entry) => entry.id === id)?.occurrenceIndex;
+
+  it("moves a later occurrence down when an earlier one is fixed", () => {
+    const input = [entry("title", "teh cat, teh dog")];
+
+    const result = applyFixesToValues(input, [fix("a", "title", "teh", "the", 0)], [fix("b", "title", "teh", "the", 1)]);
+
+    expect(rebased(result, "b")).toBe(0);
+
+    // ...and it is the number that finds the right place next time.
+    const next = applyFixesToValues(result.values, [fix("b", "title", "teh", "the", rebased(result, "b"))]);
+    expect(valueOf(next, "title")).toBe("the cat, the dog");
+  });
+
+  it("only moves the occurrences that come after the fixed one", () => {
+    const result = applyFixesToValues(
+      [entry("title", "teh one, teh two, teh three")],
+      [fix("a", "title", "teh", "the", 1)],
+      [fix("x", "title", "teh", "the", 0), fix("y", "title", "teh", "the", 2)],
+    );
+
+    expect(rebased(result, "x")).toBe(0);
+    expect(rebased(result, "y")).toBe(1);
+  });
+
+  it("counts occurrences a replacement has added", () => {
+    // "is" appears in "isle", then twice as a word. Fixing the first word adds another "is" before the last.
+    const result = applyFixesToValues(
+      [entry("title", "an isle is here is")],
+      [fix("a", "title", "is", "is is", 1)],
+      [fix("b", "title", "is", "are", 2)],
+    );
+
+    expect(valueOf(result, "title")).toBe("an isle is is here is");
+    expect(rebased(result, "b")).toBe(3);
+  });
+
+  it("works across the pieces of a rich text field", () => {
+    const html = "<p>teh cat</p><p>teh dog</p>";
+
+    const result = applyFixesToValues([entry("body", richText(html))], [fix("a", "body", "teh", "the", 0)], [fix("b", "body", "teh", "the", 1)]);
+
+    expect(rebased(result, "b")).toBe(0);
+  });
+
+  it("gives up on an issue whose text was part of what changed", () => {
+    const result = applyFixesToValues(
+      [entry("title", "the compnay here")],
+      [fix("a", "title", "the compnay", "the company", 0)],
+      [fix("b", "title", "compnay", "company", 0)],
+    );
+
+    expect(result.rebased).toContainEqual({ id: "b", occurrenceIndex: null });
+  });
+
+  it("rebases a fix that couldn't be applied because it overlapped another", () => {
+    const result = applyFixesToValues(
+      [entry("title", "the compnay here, compnay")],
+      [fix("a", "title", "the compnay", "the company", 0), fix("b", "title", "compnay", "company", 0)],
+      [fix("c", "title", "compnay", "company", 1)],
+    );
+
+    expect(result.failed.map((failure) => failure.id)).toEqual(["b"]);
+    expect(result.rebased).toContainEqual({ id: "b", occurrenceIndex: null });
+    expect(rebased(result, "c")).toBe(0);
+  });
+
+  it("leaves issues in other fields, and in fields nothing changed in, alone", () => {
+    const result = applyFixesToValues(
+      [entry("title", "teh cat"), entry("other", "teh dog, teh bird")],
+      [fix("a", "title", "teh", "the", 0)],
+      [fix("b", "other", "teh", "the", 1)],
+    );
+
+    expect(rebased(result, "b")).toBeUndefined();
+  });
+
+  it("gives an issue from an older report a number only when its text appears once", () => {
+    const result = applyFixesToValues(
+      [entry("title", "teh cat, wrongg, odd, odd")],
+      [fix("a", "title", "teh", "the", 0)],
+      [fix("single", "title", "wrongg", "wrong", null), fix("twice", "title", "odd", "even", null)],
+    );
+
+    expect(rebased(result, "single")).toBe(0);
+    expect(rebased(result, "twice")).toBeNull();
+  });
+
+  it("reports nothing to rebase when no others were given", () => {
+    const result = applyFixesToValues([entry("title", "teh cat")], [fix("a", "title", "teh", "the", 0)]);
+
+    expect(result.rebased).toEqual([]);
+  });
+});
+
 describe("rich text fields", () => {
   const markup = "<p>Welcome to our <strong>compnay</strong> team, we are glad you are here.</p>";
 

@@ -17,8 +17,8 @@ import { addIgnoredWord, getIgnoredWords } from "../services/ignored-words.clien
 import "../components/fix-bar.element.js";
 import type { AddFixDetail } from "../components/issues-table.element.js";
 import { applyFixesToValues, changedValues } from "../services/fix-locator.js";
-import { isFixable, toFixChoice, toFixRequest, type FixChoice } from "../services/fix-basket.js";
-import { flattenIssues, withoutIssues, type IssueRow } from "../services/issue-rows.js";
+import { isFixable, refreshChoices, suggestionsFor, toFixChoice, toFixRequest, type FixChoice } from "../services/fix-basket.js";
+import { flattenIssues, withOccurrenceIndexes, withoutIssues, type IssueRow } from "../services/issue-rows.js";
 import { withoutIgnoredWord } from "../services/scan-result.utils.js";
 import "../components/issues-table.element.js";
 import { wordsmithStyles } from "../components/wordsmith-styles.js";
@@ -101,11 +101,9 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
     this._result = result;
     this._rows = flattenIssues(result);
 
-    // A fix for an issue that is no longer in the results (ignored, or applied) has nothing to apply to.
-    const stillThere = new Set(this._rows.map((row) => row.id));
-    if ([...this._fixes.keys()].some((id) => !stillThere.has(id))) {
-      this._fixes = new Map([...this._fixes].filter(([id]) => stillThere.has(id)));
-    }
+    // A fix for an issue that is no longer in the results (ignored, or applied) has nothing to apply to, and the
+    // rest take the issue's current occurrence number.
+    this._fixes = refreshChoices(this._rows, this._fixes);
   }
 
   /** A new scan means new issues: the basket belongs to the results it was filled from. */
@@ -188,7 +186,13 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
     }
 
     // Fixes apply to what is in the editor now, which may differ from the saved page the scan read.
-    const result = applyFixesToValues(workspace.getValues() ?? [], fixes.map(toFixRequest));
+    // The rest of the issues on this page are told what their occurrence numbers become once these are applied.
+    const others = this._rows.filter((row) => isFixable(row.issue) && !this._fixes.has(row.id));
+    const result = applyFixesToValues(
+      workspace.getValues() ?? [],
+      fixes.map(toFixRequest),
+      others.map((row) => toFixRequest(toFixChoice(row, suggestionsFor(row.issue)[0]))),
+    );
 
     try {
       await umbOpenModal(this, WORDSMITH_PREVIEW_FIXES_MODAL, { data: { changes: result.changes, failed: result.failed } });
@@ -201,7 +205,8 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
     }
 
     if (this._result && this._scannedAt && result.applied.length > 0) {
-      this.#setResult(withoutIssues(this._result, new Set(result.applied)));
+      const rebased = new Map(result.rebased.map((entry) => [entry.id, entry.occurrenceIndex]));
+      this.#setResult(withoutIssues(withOccurrenceIndexes(this._result, rebased), new Set(result.applied)));
       this.#saveStoredScan(this._result, this._scannedAt);
     }
 
