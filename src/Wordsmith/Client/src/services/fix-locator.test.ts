@@ -207,6 +207,70 @@ describe("runs of whitespace", () => {
   });
 });
 
+describe("text that runs across formatting", () => {
+  const markupOf = (result: { values: Array<DocumentValue> }) => (valueOf(result, "body") as { markup: string }).markup;
+  const html = "<p>My <strong>team</strong> is dedicated. My team is dedicated.</p>";
+
+  it("counts a phrase that runs across formatting, as the scan does", () => {
+    // The scan reads this as "My team is dedicated. My team is dedicated.", so the first "My team" is occurrence 0.
+    const result = applyFixesToValues([entry("body", richText(html))], [fix("a", "body", "My team", "Our team", 0)]);
+
+    expect(result.applied).toEqual([]);
+    expect(result.failed[0].reason).toBe("spans-formatting");
+    expect(markupOf(result)).toBe(html);
+  });
+
+  it("changes the right phrase when it is the later occurrence", () => {
+    const result = applyFixesToValues([entry("body", richText(html))], [fix("a", "body", "My team", "Our team", 1)]);
+
+    expect(result.applied).toEqual(["a"]);
+    expect(markupOf(result)).toBe("<p>My <strong>team</strong> is dedicated. Our team is dedicated.</p>");
+  });
+
+  it("refuses a phrase that runs across formatting when an older report doesn't say which occurrence", () => {
+    const result = applyFixesToValues(
+      [entry("body", richText("<p>The <a href=\"/x\">big</a> compnay.</p>"))],
+      [fix("a", "body", "The big compnay", "The big company", null)],
+    );
+
+    expect(result.failed[0].reason).toBe("spans-formatting");
+  });
+
+  it("counts across paragraphs and other tags the same way", () => {
+    const text = "<p>Welcome to</p><p>our home. Welcome to our home.</p>";
+
+    const result = applyFixesToValues([entry("body", richText(text))], [fix("a", "body", "Welcome to our", "Welcome to the", 1)]);
+
+    expect(markupOf(result)).toBe("<p>Welcome to</p><p>our home. Welcome to the home.</p>");
+  });
+
+  it("doesn't join text with no tag between it, so a single word is found as before", () => {
+    const result = applyFixesToValues([entry("body", richText("<p>teh cat</p><p>teh dog</p>"))], [fix("a", "body", "teh", "the", 1)]);
+
+    expect(markupOf(result)).toBe("<p>teh cat</p><p>the dog</p>");
+  });
+
+  it("does not match a word that is split by a tag", () => {
+    // The scan puts a space where a tag was, so "tea<b>m</b>" is "tea m" there and "team" isn't found.
+    const result = applyFixesToValues([entry("body", richText("<p>tea<b>m</b> is here</p>"))], [fix("a", "body", "team", "squad", 0)]);
+
+    expect(result.failed[0].reason).toBe("text-not-found");
+  });
+
+  it("keeps later occurrences right after fixing the later one beside a phrase that spans formatting", () => {
+    const text = "<p>My <strong>team</strong> is here. My team is here. My team is here.</p>";
+
+    const result = applyFixesToValues(
+      [entry("body", richText(text))],
+      [fix("a", "body", "My team", "Our team", 1)],
+      [fix("b", "body", "My team", "Our team", 0), fix("c", "body", "My team", "Our team", 2)],
+    );
+
+    expect(result.rebased).toContainEqual({ id: "b", occurrenceIndex: 0 });
+    expect(result.rebased).toContainEqual({ id: "c", occurrenceIndex: 1 });
+  });
+});
+
 describe("rebasing the occurrence of issues that are still to be fixed", () => {
   // An issue says "this is the Nth time this text appears". Once a fix has changed the field, that
   // count can be out by one, so the locator hands back the numbers to use from then on.

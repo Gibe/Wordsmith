@@ -75,10 +75,6 @@ export interface ApplyFixesResult {
 const pathSeparator = " > ";
 const blockStep = /^block\[(\d+)\]$/;
 
-// Between one piece of text and the next (e.g. either side of a <b> tag) so that a search can't match
-// across them, just as the scan's plain-text rendering has a space there.
-const segmentSeparator = "\u0000";
-
 export interface ParsedPath {
   alias: string;
   /** Each step goes into the block at `blockIndex` (an index into `contentData`) and then to its property `alias`. */
@@ -380,37 +376,68 @@ function markupField(markup: string): FieldText {
   };
 }
 
-/**
- * A piece of text as the scan sees it: every run of whitespace (a double space, a line break, a non-breaking
- * space) is one space. The scan counts "the Nth occurrence" in text like this, so we have to as well, and
- * `starts`/`ends` say where each character of it sits in the stored text, so a match can be mapped back.
- */
-interface CollapsedText {
-  text: string;
-  /** For each character of `text`, where it starts in the stored text. */
-  starts: Array<number>;
-  /** For each character of `text`, where it ends in the stored text (a space covers its whole run). */
-  ends: Array<number>;
+/** Every run of whitespace (a double space, a line break, a non-breaking space) as one space, as the scan has it. */
+function collapseWhitespace(raw: string): string {
+  return raw.replace(/\s+/g, " ");
 }
 
-function collapseWhitespace(raw: string): CollapsedText {
-  const collapsed: CollapsedText = { text: "", starts: [], ends: [] };
+/**
+ * A field's text as the scan sees it: the pieces joined with a space where a tag was, and every run of whitespace
+ * one space. Occurrences are counted in this, so "the Nth" is the same Nth the scan found. Each character knows
+ * which piece it came from (-1 for a space that joins pieces) and where, so a match can be mapped back.
+ */
+interface SearchText {
+  text: string;
+  segment: Array<number>;
+  start: Array<number>;
+  end: Array<number>;
+}
 
-  for (let index = 0; index < raw.length; ) {
-    let end = index + 1;
-    if (/\s/.test(raw[index])) {
-      while (end < raw.length && /\s/.test(raw[end])) {
-        end++;
+function buildSearchText(segments: ReadonlyArray<string>): SearchText {
+  const search: SearchText = { text: "", segment: [], start: [], end: [] };
+
+  const addSpace = (segment: number, start: number, end: number) => {
+    const last = search.text.length - 1;
+    if (last >= 0 && search.text[last] === " ") {
+      // Joins the space before it, and is no longer inside one piece if the two came from different ones.
+      if (search.segment[last] !== segment) {
+        search.segment[last] = -1;
       }
+      search.end[last] = end;
+      return;
     }
 
-    collapsed.text += /\s/.test(raw[index]) ? " " : raw[index];
-    collapsed.starts.push(index);
-    collapsed.ends.push(end);
-    index = end;
-  }
+    search.text += " ";
+    search.segment.push(segment);
+    search.start.push(start);
+    search.end.push(end);
+  };
 
-  return collapsed;
+  segments.forEach((piece, segment) => {
+    if (segment > 0) {
+      addSpace(-1, 0, 0);
+    }
+
+    for (let index = 0; index < piece.length; ) {
+      if (/\s/.test(piece[index])) {
+        let end = index + 1;
+        while (end < piece.length && /\s/.test(piece[end])) {
+          end++;
+        }
+
+        addSpace(segment, index, end);
+        index = end;
+      } else {
+        search.text += piece[index];
+        search.segment.push(segment);
+        search.start.push(index);
+        search.end.push(index + 1);
+        index++;
+      }
+    }
+  });
+
+  return search;
 }
 
 /** The segments joined as one readable line, for a before/after view. */
@@ -440,14 +467,12 @@ function applyToField(
   rebased: Array<RebasedOccurrence>;
 } {
   const failed: Array<FixFailure> = [];
-  const collapsed = field.segments.map(collapseWhitespace);
-  const searchable = collapsed.map((piece) => piece.text);
-  const joined = searchable.join(segmentSeparator);
-  const starts = segmentStarts(searchable);
+  const search = buildSearchText(field.segments);
+  const joined = search.text;
 
   const planned: Array<PlannedEdit> = [];
   for (const fix of fixes) {
-    const needle = collapseWhitespace(fix.originalText).text;
+    const needle = collapseWhitespace(fix.originalText);
     const positions = findOccurrences(joined, needle);
 
     let position: number | undefined;
@@ -464,19 +489,21 @@ function applyToField(
     }
 
     if (position === undefined) {
-      // No such occurrence. If the text isn't anywhere as a whole, is it there but split across formatting
-      // (bold, a link, ...)? If it is there, just not as many times as the report expects, it has been edited.
-      const splitAcrossFormatting = positions.length === 0 && findOccurrences(searchable.join(""), needle).length > 0;
-      failed.push(fail(fix, splitAcrossFormatting ? "spans-formatting" : "text-not-found"));
+      failed.push(fail(fix, "text-not-found"));
       continue;
     }
 
-    // Positions so far are in the collapsed text. Edits are made in the stored text, so map back to it.
-    const segment = segmentAt(starts, position);
-    const inSegment = position - starts[segment];
-    const start = collapsed[segment].starts[inSegment];
-    const end = collapsed[segment].ends[inSegment + needle.length - 1];
-    planned.push({ fix, segment, start, length: end - start, joinedStart: position, joinedLength: needle.length });
+    // Positions so far are in the collapsed text. Edits are made in the stored text, so map back to it, but only
+    // when the match sits inside one piece: text that runs across bold, a link and so on is for a person to edit.
+    const last = position + needle.length - 1;
+    const segment = search.segment[position];
+    if (segment < 0 || search.segment.slice(position, last + 1).some((other) => other !== segment)) {
+      failed.push(fail(fix, "spans-formatting"));
+      continue;
+    }
+
+    const start = search.start[position];
+    planned.push({ fix, segment, start, length: search.end[last] - start, joinedStart: position, joinedLength: needle.length });
   }
 
   // Two fixes can't change the same characters: keep the earlier one.
@@ -529,12 +556,12 @@ function rebaseOccurrences(
   for (const edit of [...edits].reverse()) {
     newJoined =
       newJoined.slice(0, edit.joinedStart) +
-      collapseWhitespace(edit.fix.suggestion).text +
+      collapseWhitespace(edit.fix.suggestion) +
       newJoined.slice(edit.joinedStart + edit.joinedLength);
   }
 
   return stillToFix.map((fix) => {
-    const needle = collapseWhitespace(fix.originalText).text;
+    const needle = collapseWhitespace(fix.originalText);
     const before = findOccurrences(joined, needle);
     const position = fix.occurrenceIndex === undefined || fix.occurrenceIndex === null
       ? before.length === 1
@@ -553,31 +580,11 @@ function rebaseOccurrences(
 
     const moved = edits
       .filter((edit) => edit.joinedStart + edit.joinedLength <= position)
-      .reduce((sum, edit) => sum + collapseWhitespace(edit.fix.suggestion).text.length - edit.joinedLength, 0);
+      .reduce((sum, edit) => sum + collapseWhitespace(edit.fix.suggestion).length - edit.joinedLength, 0);
     const index = findOccurrences(newJoined, needle).indexOf(position + moved);
 
     return { id: fix.id, occurrenceIndex: index >= 0 ? index : null };
   });
-}
-
-function segmentStarts(segments: ReadonlyArray<string>): Array<number> {
-  const starts: Array<number> = [];
-  let position = 0;
-  for (const segment of segments) {
-    starts.push(position);
-    position += segment.length + segmentSeparator.length;
-  }
-
-  return starts;
-}
-
-function segmentAt(starts: ReadonlyArray<number>, position: number): number {
-  let index = 0;
-  while (index + 1 < starts.length && starts[index + 1] <= position) {
-    index++;
-  }
-
-  return index;
 }
 
 const failureMessages: Record<FixFailureReason, (fix: FixRequest) => string> = {
