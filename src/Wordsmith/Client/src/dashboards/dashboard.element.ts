@@ -26,12 +26,14 @@ import "../components/fix-bar.element.js";
 import "../components/warnings.element.js";
 import type { AddFixDetail } from "../components/issues-table.element.js";
 import { isFixable, refreshChoices, suggestionsFor, summariseChoices, toFixChoice, type FixChoice } from "../services/fix-basket.js";
-import { flattenIssues, withOccurrenceIndexes, withoutIssues, type IssueRow } from "../services/issue-rows.js";
+import { flattenIssues, pageCount, pageSlice, withOccurrenceIndexes, withoutIssues, type IssueRow } from "../services/issue-rows.js";
 import { describeScanProgress, newScanId } from "../services/scan-progress.js";
 import { withoutIgnoredWord } from "../services/scan-result.utils.js";
 import "../components/issues-table.element.js";
 import { wordsmithStyles } from "../components/wordsmith-styles.js";
 import { WORDSMITH_APPLY_FIXES_MODAL } from "./apply-fixes-modal.token.js";
+
+const HISTORY_PAGE_SIZE = 10;
 
 /**
  * The "Scan" tab of the Wordsmith section: run a site scan, read the results as a table, and reopen or
@@ -78,6 +80,16 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
   @state()
   private _fixes: ReadonlyMap<string, FixChoice> = new Map();
 
+  @state()
+  private _resultsOpen = true;
+
+  // Starts closed: the history is for picking an older report, and shouldn't make the page longer until it is wanted.
+  @state()
+  private _historyOpen = false;
+
+  @state()
+  private _historyPage = 1;
+
   override connectedCallback(): void {
     super.connectedCallback();
     void this.#loadHistory(true);
@@ -109,6 +121,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
 
     try {
       this._history = await listReports();
+      this._historyPage = 1;
       if (selectLatest && this._history.length > 0) {
         this.#startFromScratch(await getReport(this._history[0].reportId));
       }
@@ -357,15 +370,38 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
     return html`<wordsmith-warnings .warnings=${this._result.warnings}></wordsmith-warnings>`;
   }
 
+  /** A click anywhere in a box's header (its title, the count beside it, the chevron) opens or closes the box. */
+  #onHeaderClick(event: Event, toggle: () => void) {
+    const box = event.currentTarget as HTMLElement;
+    const inHeader = event.composedPath().some((node) => node instanceof HTMLElement && node.id === "header" && node.getRootNode() === box.shadowRoot);
+    if (inHeader) {
+      toggle();
+    }
+  }
+
+  // The chevron shows the state and is the way in for the keyboard. The click itself is handled by the header.
+  #renderToggle(open: boolean, what: string) {
+    return html`<uui-button
+      slot="header-actions"
+      compact
+      look="default"
+      label=${`${open ? "Collapse" : "Expand"} ${what}`}
+      aria-expanded=${open ? "true" : "false"}
+    ><uui-icon name=${open ? "icon-navigation-up" : "icon-navigation-down"}></uui-icon></uui-button>`;
+  }
+
   #renderResults() {
-    const pageCount = this._result?.pages.length ?? 0;
+    const resultPages = this._result?.pages.length ?? 0;
 
     return html`
-      <uui-box id="results" headline="Results" class="flush">
+      <uui-box id="results" headline="Results" class="flush collapsible" @click=${(event: Event) => this.#onHeaderClick(event, () => (this._resultsOpen = !this._resultsOpen))}>
         ${this._result
-          ? html`<div slot="header">${this._rows.length} issue${this._rows.length === 1 ? "" : "s"} across ${pageCount} page${pageCount === 1 ? "" : "s"}</div>`
+          ? html`<div slot="header">${this._rows.length} issue${this._rows.length === 1 ? "" : "s"} across ${resultPages} page${resultPages === 1 ? "" : "s"}</div>`
           : nothing}
-        ${!this._result
+        ${this.#renderToggle(this._resultsOpen, "results")}
+        ${!this._resultsOpen
+          ? nothing
+          : !this._result
           ? html`<p class="note">Run a scan, or open a saved report below, to see the issues found.</p>`
           : this._rows.length === 0
             ? html`<p class="note">No spelling or grammar issues found in this report.</p>`
@@ -385,43 +421,66 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
   }
 
   #renderHistory() {
+    const pages = pageCount(this._history.length, HISTORY_PAGE_SIZE);
+    const current = Math.min(this._historyPage, pages);
+    const first = (current - 1) * HISTORY_PAGE_SIZE + 1;
+    const last = Math.min(current * HISTORY_PAGE_SIZE, this._history.length);
+
     return html`
-      <uui-box id="history" headline="Report history" class="flush">
-        ${this._isHistoryLoading
-          ? html`<p class="note status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Loading saved reports...</span></p>`
+      <uui-box id="history" headline="Report history" class="flush collapsible" @click=${(event: Event) => this.#onHeaderClick(event, () => (this._historyOpen = !this._historyOpen))}>
+        ${this._history.length > 0
+          ? html`<div slot="header">${this._history.length} saved report${this._history.length === 1 ? "" : "s"}</div>`
           : nothing}
-        ${this._historyError ? html`<p class="note error-message">${this._historyError}</p>` : nothing}
-        ${this._history.length === 0 && !this._isHistoryLoading
-          ? html`<p class="note">No saved reports yet. Run your first site scan to create one.</p>`
-          : html`
-              <uui-table aria-label="Saved scan reports">
-                <uui-table-head>
-                  <uui-table-head-cell>Scanned</uui-table-head-cell>
-                  <uui-table-head-cell>Issues</uui-table-head-cell>
-                  <uui-table-head-cell>Pages</uui-table-head-cell>
-                  <uui-table-head-cell></uui-table-head-cell>
-                </uui-table-head>
-                ${this._history.map(
-                  (report) => html`
-                    <uui-table-row class=${this._result?.reportId === report.reportId ? "active" : ""}>
-                      <uui-table-cell>
-                        <strong>${this.#formatDate(report.createdAt)}</strong>
-                        ${this._result?.reportId === report.reportId ? html`<uui-tag look="secondary" compact>Viewing</uui-tag>` : nothing}
-                      </uui-table-cell>
-                      <uui-table-cell>${report.totalIssues}</uui-table-cell>
-                      <uui-table-cell>${report.pageCount}</uui-table-cell>
-                      <uui-table-cell>
-                        <div class="actions">
-                          <uui-button compact label="View report" look="secondary" @click=${(event: Event) => this.#onClickOpenReport(event, report.reportId)}>View</uui-button>
-                          <uui-button compact label="Export report" look="outline" @click=${() => this.#onClickExport(report.reportId)}>Export</uui-button>
-                        </div>
-                      </uui-table-cell>
-                    </uui-table-row>
-                  `,
-                )}
-              </uui-table>
-            `}
+        ${this.#renderToggle(this._historyOpen, "report history")}
+        ${this._historyOpen ? this.#renderHistoryBody(current, pages, first, last) : nothing}
       </uui-box>
+    `;
+  }
+
+  #renderHistoryBody(current: number, pages: number, first: number, last: number) {
+    return html`
+      ${this._isHistoryLoading
+        ? html`<p class="note status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Loading saved reports...</span></p>`
+        : nothing}
+      ${this._historyError ? html`<p class="note error-message">${this._historyError}</p>` : nothing}
+      ${this._history.length === 0 && !this._isHistoryLoading
+        ? html`<p class="note">No saved reports yet. Run your first site scan to create one.</p>`
+        : html`
+            <uui-table aria-label="Saved scan reports">
+              <uui-table-head>
+                <uui-table-head-cell>Scanned</uui-table-head-cell>
+                <uui-table-head-cell>Issues</uui-table-head-cell>
+                <uui-table-head-cell>Pages</uui-table-head-cell>
+                <uui-table-head-cell></uui-table-head-cell>
+              </uui-table-head>
+              ${pageSlice(this._history, current, HISTORY_PAGE_SIZE).map(
+                (report) => html`
+                  <uui-table-row class=${this._result?.reportId === report.reportId ? "active" : ""}>
+                    <uui-table-cell>
+                      <strong>${this.#formatDate(report.createdAt)}</strong>
+                      ${this._result?.reportId === report.reportId ? html`<uui-tag look="secondary" compact>Viewing</uui-tag>` : nothing}
+                    </uui-table-cell>
+                    <uui-table-cell>${report.totalIssues}</uui-table-cell>
+                    <uui-table-cell>${report.pageCount}</uui-table-cell>
+                    <uui-table-cell>
+                      <div class="actions">
+                        <uui-button compact label="View report" look="secondary" @click=${(event: Event) => this.#onClickOpenReport(event, report.reportId)}>View</uui-button>
+                        <uui-button compact label="Export report" look="outline" @click=${() => this.#onClickExport(report.reportId)}>Export</uui-button>
+                      </div>
+                    </uui-table-cell>
+                  </uui-table-row>
+                `,
+              )}
+            </uui-table>
+            ${pages > 1
+              ? html`
+                  <div class="pagination">
+                    <span>Showing ${first}-${last} of ${this._history.length} reports</span>
+                    <uui-pagination .total=${pages} .current=${current} @change=${(event: Event) => (this._historyPage = (event.target as HTMLElement & { current: number }).current)}></uui-pagination>
+                  </div>
+                `
+              : nothing}
+          `}
     `;
   }
 
@@ -499,6 +558,15 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
         --uui-box-default-padding: 0;
       }
 
+      /* The whole header opens and closes the box, so it looks clickable; what is inside the box doesn't. */
+      uui-box.collapsible {
+        cursor: pointer;
+      }
+
+      uui-box.collapsible > :not([slot]) {
+        cursor: auto;
+      }
+
       .note {
         margin: 0;
         padding: var(--uui-size-space-5, 16px);
@@ -520,6 +588,15 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
 
       wordsmith-warnings {
         margin: var(--uui-size-layout-1) 0;
+      }
+
+      .pagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: var(--uui-size-space-3, 8px);
+        padding: var(--uui-size-space-4, 12px) var(--uui-size-space-5, 16px);
       }
 
       uui-table-row.active {

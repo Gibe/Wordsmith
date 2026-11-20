@@ -6,7 +6,7 @@ import { UMB_NOTIFICATION_CONTEXT as z } from "@umbraco-cms/backoffice/notificat
 import { UmbVariantId as G } from "@umbraco-cms/backoffice/variant";
 import { c as X } from "./grammar-checker.client-B9mBlS1S.js";
 import { g as H, a as q } from "./ignored-words.client-BLRJJaxB.js";
-import { f as B, w as J, a as Y } from "./issues-table.element-ibstv4Sj.js";
+import { f as B, w as J, b as Y } from "./issues-table.element-CJ4f-uS-.js";
 import { a as Q, c as Z } from "./fix-locator-CAFBjCCP.js";
 import { i as $, r as j, b as S, t as v, a as ss } from "./fix-basket-DBfkszst.js";
 import { w as ts } from "./scan-result.utils-COXQOHlq.js";
@@ -257,4 +257,4 @@ export {
   o as GrammarCheckerWorkspaceViewElement,
   Is as default
 };
-//# sourceMappingURL=grammar-checker-workspace-view.element-BzD1KICX.js.map
+//# sourceMappingURL=grammar-checker-workspace-view.element-BmGx9KdE.js.map

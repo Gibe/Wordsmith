@@ -1,12 +1,12 @@
-import { UMB_WORKSPACE_CONDITION_ALIAS as a } from "@umbraco-cms/backoffice/workspace";
-const e = [
+import { UMB_WORKSPACE_CONDITION_ALIAS as r } from "@umbraco-cms/backoffice/workspace";
+const c = [
   {
     name: "Wordsmith Entrypoint",
     alias: "Wordsmith.Entrypoint",
     type: "backofficeEntryPoint",
     js: () => import("./entrypoint-BXzQAyZ8.js")
   }
-], i = [
+], d = [
   {
     type: "section",
     name: "Wordsmith Section",
@@ -17,38 +17,114 @@ const e = [
       pathname: "wordsmith"
     }
   }
-], t = [
+], h = "Wordsmith.Section", e = "Wordsmith.Menu", t = "wordsmith-scan", i = "wordsmith-settings", a = "Wordsmith.Workspace.Scan", s = "Wordsmith.Workspace.Settings", n = [
   {
     alias: "Umb.Condition.SectionAlias",
-    match: "Wordsmith.Section"
+    match: h
   }
-], o = [
+], o = (m) => [{ alias: "Umb.Condition.WorkspaceAlias", match: m }], p = [
   {
-    name: "Wordsmith Scan Dashboard",
-    alias: "Wordsmith.Dashboard",
-    type: "dashboard",
-    element: () => import("./dashboard.element-CLFbFgI7.js"),
-    weight: 20,
+    name: "Wordsmith Sidebar Menu",
+    alias: "Wordsmith.SectionSidebarApp.Menu",
+    type: "sectionSidebarApp",
+    kind: "menu",
+    weight: 100,
+    meta: {
+      label: "Wordsmith",
+      menu: e
+    },
+    conditions: n
+  },
+  {
+    name: "Wordsmith Menu",
+    alias: e,
+    type: "menu"
+  },
+  {
+    name: "Wordsmith Scan Menu Item",
+    alias: "Wordsmith.MenuItem.Scan",
+    type: "menuItem",
+    weight: 200,
     meta: {
       label: "Scan",
-      pathname: "wordsmith-dashboard"
-    },
-    conditions: t
+      icon: "icon-search",
+      entityType: t,
+      menus: [e]
+    }
   },
   {
-    name: "Wordsmith Settings Dashboard",
-    alias: "Wordsmith.Dashboard.Settings",
-    type: "dashboard",
-    element: () => import("./settings-dashboard.element-B3bM-qqq.js"),
-    weight: 10,
+    name: "Wordsmith Settings Menu Item",
+    alias: "Wordsmith.MenuItem.Settings",
+    type: "menuItem",
+    weight: 100,
     meta: {
       label: "Settings",
-      pathname: "wordsmith-settings"
-    },
-    conditions: t
+      icon: "icon-settings",
+      entityType: i,
+      menus: [e]
+    }
   },
   {
-    // The overlay opened from the Scan tab's "Apply" bar. Its alias must match the modal token.
+    name: "Wordsmith Scan Workspace",
+    alias: a,
+    type: "workspace",
+    kind: "default",
+    meta: {
+      entityType: t,
+      headline: "Scan"
+    }
+  },
+  {
+    name: "Wordsmith Scan View",
+    alias: "Wordsmith.WorkspaceView.Scan",
+    type: "workspaceView",
+    element: () => import("./dashboard.element-DklcqnmX.js"),
+    weight: 100,
+    meta: {
+      label: "Scan",
+      icon: "icon-search",
+      pathname: "scan"
+    },
+    conditions: o(a)
+  },
+  {
+    name: "Wordsmith Settings Workspace",
+    alias: s,
+    type: "workspace",
+    kind: "default",
+    meta: {
+      entityType: i,
+      headline: "Settings"
+    }
+  },
+  {
+    name: "Wordsmith Settings View",
+    alias: "Wordsmith.WorkspaceView.Settings",
+    type: "workspaceView",
+    element: () => import("./settings-dashboard.element-B3bM-qqq.js"),
+    weight: 100,
+    meta: {
+      label: "Settings",
+      icon: "icon-settings",
+      pathname: "settings"
+    },
+    conditions: o(s)
+  },
+  {
+    // What the section shows before a menu item is chosen: it sends people straight to Scan.
+    name: "Wordsmith Landing Dashboard",
+    alias: "Wordsmith.Dashboard",
+    type: "dashboard",
+    element: () => import("./landing.element-xD99KZZL.js"),
+    weight: 10,
+    meta: {
+      label: "Wordsmith",
+      pathname: "wordsmith-dashboard"
+    },
+    conditions: n
+  },
+  {
+    // The overlay opened from the Scan page's "Apply" bar. Its alias must match the modal token.
     name: "Wordsmith Apply Fixes Modal",
     alias: "Wordsmith.Modal.ApplyFixes",
     type: "modal",
@@ -61,12 +137,12 @@ const e = [
     type: "modal",
     element: () => import("./preview-fixes-modal.element-CZwXThyl.js")
   }
-], s = [
+], l = [
   {
     type: "workspaceView",
     name: "Wordsmith Workspace View",
     alias: "Wordsmith.WorkspaceView.NodeScan",
-    element: () => import("./grammar-checker-workspace-view.element-BzD1KICX.js"),
+    element: () => import("./grammar-checker-workspace-view.element-BmGx9KdE.js"),
     weight: 50,
     meta: {
       label: "Grammar",
@@ -75,18 +151,18 @@ const e = [
     },
     conditions: [
       {
-        alias: a,
+        alias: r,
         match: "Umb.Workspace.Document"
       }
     ]
   }
-], n = [
-  ...e,
-  ...i,
-  ...o,
-  ...s
+], S = [
+  ...c,
+  ...d,
+  ...p,
+  ...l
 ];
 export {
-  n as manifests
+  S as manifests
 };
 //# sourceMappingURL=wordsmith.js.map

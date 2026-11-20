@@ -141,7 +141,7 @@ Wordsmith simply runs spelling-only, and nothing breaks.
   keep it generous: AI providers can take a minute or more when busy. A field that times out is listed as a
   warning in the report and still gets its spelling check.
 
-While a site scan runs, the Wordsmith dashboard shows how many text fields have been checked.
+While a site scan runs, the Scan page shows how many text fields have been checked.
 
 ### Style guide (optional)
 
