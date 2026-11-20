@@ -4,16 +4,16 @@ import { UmbModalToken as q, umbOpenModal as G } from "@umbraco-cms/backoffice/m
 import { UMB_NOTIFICATION_CONTEXT as J } from "@umbraco-cms/backoffice/notification";
 import { g as M, e as K, l as Q, a as Z, s as ss } from "./grammar-checker.client-B9mBlS1S.js";
 import { g as es, a as ts } from "./ignored-words.client-BLRJJaxB.js";
-import { f as is, w as as, a as rs } from "./issues-table.element-Aw_Ytzmr.js";
+import { f as is, w as as, a as rs } from "./issues-table.element-ibstv4Sj.js";
 import { s as os, i as C, r as ns, t as I, a as ls } from "./fix-basket-DBfkszst.js";
 import { w as cs } from "./scan-result.utils-COXQOHlq.js";
-import { w as us } from "./wordsmith-styles-DOm0LlAo.js";
-const hs = 5;
+import { w as hs } from "./wordsmith-styles-DOm0LlAo.js";
+const us = 5;
 function ds(s, e = 0) {
-  const t = e >= hs ? ` (${e}s)` : "";
+  const t = e >= us ? ` (${e}s)` : "";
   if (s?.state === "running" && s.total > 0) {
-    const { completed: i, total: o } = s, h = Math.min(100, Math.round(i / o * 100));
-    return i >= o ? { message: `Checked all ${o} text field${o === 1 ? "" : "s"} - saving the report...${t}`, percent: 100 } : { message: `Checking ${i} of ${o} text field${o === 1 ? "" : "s"}...${t}`, percent: h };
+    const { completed: i, total: o } = s, u = Math.min(100, Math.round(i / o * 100));
+    return i >= o ? { message: `Checked all ${o} text field${o === 1 ? "" : "s"} - saving the report...${t}`, percent: 100 } : { message: `Checking ${i} of ${o} text field${o === 1 ? "" : "s"}...${t}`, percent: u };
   }
   return s?.state === "complete" ? { message: `Saving the report...${t}`, percent: 100 } : { message: `Scanning content and saving report...${t}` };
 }
@@ -31,11 +31,11 @@ const gs = "Wordsmith.Modal.ApplyFixes", fs = new q(
 );
 var _s = Object.defineProperty, ms = Object.getOwnPropertyDescriptor, P = (s) => {
   throw TypeError(s);
-}, u = (s, e, t, i) => {
-  for (var o = i > 1 ? void 0 : i ? ms(e, t) : e, h = s.length - 1, l; h >= 0; h--)
-    (l = s[h]) && (o = (i ? l(e, t, o) : l(o)) || o);
+}, h = (s, e, t, i) => {
+  for (var o = i > 1 ? void 0 : i ? ms(e, t) : e, u = s.length - 1, l; u >= 0; u--)
+    (l = s[u]) && (o = (i ? l(e, t, o) : l(o)) || o);
   return i && o && _s(e, t, o), o;
-}, R = (s, e, t) => e.has(s) || P("Cannot " + t), _ = (s, e, t) => (R(s, e, "read from private field"), t ? t.call(s) : e.get(s)), f = (s, e, t) => e.has(s) ? P("Cannot add the same private member more than once") : e instanceof WeakSet ? e.add(s) : e.set(s, t), r = (s, e, t) => (R(s, e, "access private method"), t), a, y, b, S, w, v, $, E, m, A, W, T, k, x, D, O, L, U, F, H, N, z, V;
+}, R = (s, e, t) => e.has(s) || P("Cannot " + t), _ = (s, e, t) => (R(s, e, "read from private field"), t ? t.call(s) : e.get(s)), f = (s, e, t) => e.has(s) ? P("Cannot add the same private member more than once") : e instanceof WeakSet ? e.add(s) : e.set(s, t), r = (s, e, t) => (R(s, e, "access private method"), t), a, y, b, S, w, v, $, E, m, A, W, T, k, x, D, O, L, U, F, H, z, N, V;
 let c = class extends Y(B) {
   constructor() {
     super(...arguments), f(this, a), this._rows = [], this._history = [], this._isLoading = !1, this._scanElapsedSeconds = 0, this._isHistoryLoading = !1, this._isExporting = !1, this._canIgnoreWords = !1, this._fixes = /* @__PURE__ */ new Map(), f(this, w, (s) => r(this, a, $).call(this, s, !1)), f(this, v, (s) => r(this, a, $).call(this, s, !0)), f(this, E, async (s, e) => {
@@ -97,8 +97,8 @@ let c = class extends Y(B) {
       </uui-box>
 
       ${r(this, a, H).call(this)}
-      ${r(this, a, N).call(this)}
       ${r(this, a, z).call(this)}
+      ${r(this, a, N).call(this)}
       ${r(this, a, V).call(this)}
     `;
   }
@@ -126,15 +126,15 @@ $ = async function(s, e) {
   const t = s.currentTarget;
   t.state = "waiting", this._isLoading = !0, this._error = void 0, this._scanProgress = void 0, this._scanElapsedSeconds = 0;
   const i = ps(), o = Date.now();
-  let h = !1;
+  let u = !1;
   const l = setInterval(async () => {
-    if (this._scanElapsedSeconds = Math.round((Date.now() - o) / 1e3), !h) {
-      h = !0;
+    if (this._scanElapsedSeconds = Math.round((Date.now() - o) / 1e3), !u) {
+      u = !0;
       try {
         this._scanProgress = await Z(i);
       } catch {
       } finally {
-        h = !1;
+        u = !1;
       }
     }
   }, 1e3);
@@ -191,8 +191,8 @@ D = async function() {
     const l = new Map(i.rebased.map((g) => [g.id, g.occurrenceIndex]));
     r(this, a, y).call(this, as(rs(this._result, l), new Set(i.appliedIds)));
   }
-  const o = `${i.appliedIds.length} fix${i.appliedIds.length === 1 ? "" : "es"}`, h = `${i.savedPages} page${i.savedPages === 1 ? "" : "s"}`;
-  i.failedPages.length > 0 ? r(this, a, x).call(this, "warning", `Applied ${o} to ${h}, but ${i.failedPages.length} page${i.failedPages.length === 1 ? "" : "s"} could not be updated.`) : i.appliedIds.length > 0 && r(this, a, x).call(this, "positive", `Applied ${o} to ${h}${i.publishedPages > 0 ? ` and published ${i.publishedPages}` : ""}. Run a new scan to refresh the report.`);
+  const o = `${i.appliedIds.length} fix${i.appliedIds.length === 1 ? "" : "es"}`, u = `${i.savedPages} page${i.savedPages === 1 ? "" : "s"}`;
+  i.failedPages.length > 0 ? r(this, a, x).call(this, "warning", `Applied ${o} to ${u}, but ${i.failedPages.length} page${i.failedPages.length === 1 ? "" : "s"} could not be updated.`) : i.appliedIds.length > 0 && r(this, a, x).call(this, "positive", `Applied ${o} to ${u}${i.publishedPages > 0 ? ` and published ${i.publishedPages}` : ""}. Run a new scan to refresh the report.`);
 };
 O = function() {
   return !!(this._result?.reportId && this._history[0]?.reportId === this._result.reportId);
@@ -240,15 +240,9 @@ F = function() {
     ` : n`<p class="status-message">Run a scan to review spelling and grammar issues across your site.</p>`;
 };
 H = function() {
-  return this._result?.warnings.length ? n`
-      <uui-box headline="Warnings">
-        <ul class="warnings">
-          ${this._result.warnings.map((s) => n`<li>${s}</li>`)}
-        </ul>
-      </uui-box>
-    ` : p;
+  return this._result?.warnings.length ? n`<wordsmith-warnings .warnings=${this._result.warnings}></wordsmith-warnings>` : p;
 };
-N = function() {
+z = function() {
   const s = this._result?.pages.length ?? 0;
   return n`
       <uui-box id="results" headline="Results" class="flush">
@@ -267,7 +261,7 @@ N = function() {
       </uui-box>
     `;
 };
-z = function() {
+N = function() {
   return n`
       <uui-box id="history" headline="Report history" class="flush">
         ${this._isHistoryLoading ? n`<p class="note status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Loading saved reports...</span></p>` : p}
@@ -318,7 +312,7 @@ V = function() {
     `;
 };
 c.styles = [
-  us,
+  hs,
   X`
       :host {
         display: block;
@@ -353,9 +347,8 @@ c.styles = [
         margin-top: var(--uui-size-space-4, 12px);
       }
 
-      .warnings {
-        margin: 0;
-        padding-left: 20px;
+      wordsmith-warnings {
+        margin: var(--uui-size-layout-1) 0;
       }
 
       uui-table-row.active {
@@ -367,43 +360,43 @@ c.styles = [
       }
     `
 ];
-u([
+h([
   d()
 ], c.prototype, "_result", 2);
-u([
+h([
   d()
 ], c.prototype, "_rows", 2);
-u([
+h([
   d()
 ], c.prototype, "_history", 2);
-u([
+h([
   d()
 ], c.prototype, "_error", 2);
-u([
+h([
   d()
 ], c.prototype, "_historyError", 2);
-u([
+h([
   d()
 ], c.prototype, "_isLoading", 2);
-u([
+h([
   d()
 ], c.prototype, "_scanProgress", 2);
-u([
+h([
   d()
 ], c.prototype, "_scanElapsedSeconds", 2);
-u([
+h([
   d()
 ], c.prototype, "_isHistoryLoading", 2);
-u([
+h([
   d()
 ], c.prototype, "_isExporting", 2);
-u([
+h([
   d()
 ], c.prototype, "_canIgnoreWords", 2);
-u([
+h([
   d()
 ], c.prototype, "_fixes", 2);
-c = u([
+c = h([
   j("wordsmith-dashboard")
 ], c);
 const Ls = c;
@@ -411,4 +404,4 @@ export {
   c as WordsmithDashboardElement,
   Ls as default
 };
-//# sourceMappingURL=dashboard.element-Cr-nQh0h.js.map
+//# sourceMappingURL=dashboard.element-CLFbFgI7.js.map

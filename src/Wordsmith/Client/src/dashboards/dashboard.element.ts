@@ -23,6 +23,7 @@ import {
 } from "../services/grammar-checker.client.js";
 import { addIgnoredWord, getIgnoredWords } from "../services/ignored-words.client.js";
 import "../components/fix-bar.element.js";
+import "../components/warnings.element.js";
 import type { AddFixDetail } from "../components/issues-table.element.js";
 import { isFixable, refreshChoices, suggestionsFor, summariseChoices, toFixChoice, type FixChoice } from "../services/fix-basket.js";
 import { flattenIssues, withOccurrenceIndexes, withoutIssues, type IssueRow } from "../services/issue-rows.js";
@@ -353,13 +354,7 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
       return nothing;
     }
 
-    return html`
-      <uui-box headline="Warnings">
-        <ul class="warnings">
-          ${this._result.warnings.map((warning: string) => html`<li>${warning}</li>`)}
-        </ul>
-      </uui-box>
-    `;
+    return html`<wordsmith-warnings .warnings=${this._result.warnings}></wordsmith-warnings>`;
   }
 
   #renderResults() {
@@ -523,9 +518,8 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
         margin-top: var(--uui-size-space-4, 12px);
       }
 
-      .warnings {
-        margin: 0;
-        padding-left: 20px;
+      wordsmith-warnings {
+        margin: var(--uui-size-layout-1) 0;
       }
 
       uui-table-row.active {

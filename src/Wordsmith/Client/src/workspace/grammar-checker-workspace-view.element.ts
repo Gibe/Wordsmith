@@ -15,6 +15,7 @@ import type { ScanResult } from "../services/grammar-checker.types.js";
 import { scanNode } from "../services/grammar-checker.client.js";
 import { addIgnoredWord, getIgnoredWords } from "../services/ignored-words.client.js";
 import "../components/fix-bar.element.js";
+import "../components/warnings.element.js";
 import type { AddFixDetail } from "../components/issues-table.element.js";
 import { applyFixesToValues, changedValues } from "../services/fix-locator.js";
 import { isFixable, refreshChoices, suggestionsFor, toFixChoice, toFixRequest, type FixChoice } from "../services/fix-basket.js";
@@ -316,13 +317,7 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
           : nothing}
       </uui-box>
 
-      ${this._result?.warnings.length
-        ? html`
-            <uui-box headline="Warnings">
-              <ul class="warnings">${this._result.warnings.map((warning) => html`<li>${warning}</li>`)}</ul>
-            </uui-box>
-          `
-        : nothing}
+      ${this._result?.warnings.length ? html`<wordsmith-warnings .warnings=${this._result.warnings}></wordsmith-warnings>` : nothing}
       ${this.#renderResults()}
       <wordsmith-fix-bar
         .count=${this._fixes.size}
@@ -361,9 +356,8 @@ export class GrammarCheckerWorkspaceViewElement extends UmbElementMixin(LitEleme
         margin-top: var(--uui-size-space-4, 12px);
       }
 
-      .warnings {
-        margin: 0;
-        padding-left: 20px;
+      wordsmith-warnings {
+        margin: var(--uui-size-layout-1) 0;
       }
     `,
   ];

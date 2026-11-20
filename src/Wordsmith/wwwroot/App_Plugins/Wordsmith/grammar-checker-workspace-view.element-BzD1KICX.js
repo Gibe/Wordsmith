@@ -2,11 +2,11 @@ import { LitElement as L, nothing as u, html as l, css as D, state as d, customE
 import { UmbElementMixin as N } from "@umbraco-cms/backoffice/element-api";
 import { UMB_DOCUMENT_WORKSPACE_CONTEXT as V } from "@umbraco-cms/backoffice/document";
 import { UmbModalToken as K, umbOpenModal as U } from "@umbraco-cms/backoffice/modal";
-import { UMB_NOTIFICATION_CONTEXT as G } from "@umbraco-cms/backoffice/notification";
-import { UmbVariantId as z } from "@umbraco-cms/backoffice/variant";
+import { UMB_NOTIFICATION_CONTEXT as z } from "@umbraco-cms/backoffice/notification";
+import { UmbVariantId as G } from "@umbraco-cms/backoffice/variant";
 import { c as X } from "./grammar-checker.client-B9mBlS1S.js";
 import { g as H, a as q } from "./ignored-words.client-BLRJJaxB.js";
-import { f as B, w as J, a as Y } from "./issues-table.element-Aw_Ytzmr.js";
+import { f as B, w as J, a as Y } from "./issues-table.element-ibstv4Sj.js";
 import { a as Q, c as Z } from "./fix-locator-CAFBjCCP.js";
 import { i as $, r as j, b as S, t as v, a as ss } from "./fix-basket-DBfkszst.js";
 import { w as ts } from "./scan-result.utils-COXQOHlq.js";
@@ -77,11 +77,7 @@ let o = class extends N(L) {
             ` : u}
       </uui-box>
 
-      ${this._result?.warnings.length ? l`
-            <uui-box headline="Warnings">
-              <ul class="warnings">${this._result.warnings.map((t) => l`<li>${t}</li>`)}</ul>
-            </uui-box>
-          ` : u}
+      ${this._result?.warnings.length ? l`<wordsmith-warnings .warnings=${this._result.warnings}></wordsmith-warnings>` : u}
       ${a(this, i, R).call(this)}
       <wordsmith-fix-bar
         .count=${this._fixes.size}
@@ -123,7 +119,7 @@ O = function(s) {
   t.delete(s), this._fixes = t;
 };
 C = async function(s, t) {
-  (await this.getContext(G))?.peek(s, { data: { message: t } });
+  (await this.getContext(z))?.peek(s, { data: { message: t } });
 };
 W = async function() {
   const s = b(this, f), t = [...this._fixes.values()];
@@ -140,7 +136,7 @@ W = async function() {
     return;
   }
   for (const { alias: r, value: p } of Z(n))
-    await s.setPropertyValue(r, p, z.CreateInvariant());
+    await s.setPropertyValue(r, p, G.CreateInvariant());
   if (this._result && this._scannedAt && n.applied.length > 0) {
     const r = new Map(n.rebased.map((p) => [p.id, p.occurrenceIndex]));
     a(this, i, _).call(this, J(Y(this._result, r), new Set(n.applied))), a(this, i, g).call(this, this._result, this._scannedAt);
@@ -221,9 +217,8 @@ o.styles = [
         margin-top: var(--uui-size-space-4, 12px);
       }
 
-      .warnings {
-        margin: 0;
-        padding-left: 20px;
+      wordsmith-warnings {
+        margin: var(--uui-size-layout-1) 0;
       }
     `
 ];
@@ -262,4 +257,4 @@ export {
   o as GrammarCheckerWorkspaceViewElement,
   Is as default
 };
-//# sourceMappingURL=grammar-checker-workspace-view.element-C9nQNxwp.js.map
+//# sourceMappingURL=grammar-checker-workspace-view.element-BzD1KICX.js.map
