@@ -122,7 +122,9 @@ Wordsmith simply runs spelling-only, and nothing breaks.
       "ProfileAlias": "wordsmith-grammar-check",
       "ScanRequestIntervalMs": 1000,
       "ScanMaxConcurrency": 4,
-      "ScanRequestTimeoutSeconds": 120
+      "ScanRequestTimeoutSeconds": 120,
+      "ScanRetryAttempts": 2,
+      "ScanRetryDelaySeconds": 3
     }
   }
 }
@@ -140,6 +142,11 @@ Wordsmith simply runs spelling-only, and nothing breaks.
   (default 120, or `0` to wait indefinitely). It's a backstop for a request that has hung, not a speed limit, so
   keep it generous: AI providers can take a minute or more when busy. A field that times out is listed as a
   warning in the report and still gets its spelling check.
+- `ScanRetryAttempts`: how many times a scan tries a field again when the provider is busy or can't be reached for
+  a moment, such as a "high demand" or rate limit response (default 2, or `0` to switch retrying off). Problems that
+  won't fix themselves, like a wrong API key, are not retried.
+- `ScanRetryDelaySeconds`: how long to wait before the first retry (default 3). Each further retry waits twice as
+  long as the one before.
 
 While a site scan runs, the Scan page shows how many text fields have been checked.
 

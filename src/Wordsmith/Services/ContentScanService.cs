@@ -281,50 +281,68 @@ public class ContentScanService : IContentScanService
     /// </summary>
     private async Task RunGrammarCheckAsync(FieldScan field, GrammarOptions options, CancellationToken cancellationToken)
     {
-        // Throttle call starts so a scan with many fields doesn't exceed whatever rate limit the admin's
-        // configured Connection is subject to. Waiting here doesn't count against the call's timeout.
-        await _rateLimiter.WaitAsync(cancellationToken);
-
-        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        if (options.ScanRequestTimeoutSeconds > 0)
+        for (int attempt = 0; ; attempt++)
         {
-            timeout.CancelAfter(TimeSpan.FromSeconds(options.ScanRequestTimeoutSeconds));
-        }
+            // Throttle call starts so a scan with many fields doesn't exceed whatever rate limit the admin's
+            // configured Connection is subject to. Waiting here doesn't count against the call's timeout.
+            await _rateLimiter.WaitAsync(cancellationToken);
 
-        try
-        {
-            IReadOnlyList<GrammarIssueDto> grammarIssues =
-                await _grammarCheckClient.CheckAsync(field.Text, "en", timeout.Token);
+            using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            if (options.ScanRequestTimeoutSeconds > 0)
+            {
+                timeout.CancelAfter(TimeSpan.FromSeconds(options.ScanRequestTimeoutSeconds));
+            }
 
-            // The provider doesn't know which field it was given, so record it - otherwise the report
-            // and its export have a blank Field for every grammar issue.
-            field.GrammarIssues.AddRange(
-                IgnoredWordFilter
-                    .RemoveIgnoredSpelling(grammarIssues, _ignoredWordStore)
-                    .Select(issue => (string.IsNullOrEmpty(issue.PropertyAlias)
-                            ? issue.WithPropertyAlias(field.Extracted.PropertyPath)
-                            : issue)
-                        .WithOccurrenceIndex(IssueLocation.OccurrenceIndexOf(field.Text, issue.OriginalText, issue.Offset))));
-        }
-        catch (Exception exception)
-        {
-            // The scan itself was cancelled (e.g. the browser went away): stop, don't warn.
-            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                IReadOnlyList<GrammarIssueDto> grammarIssues =
+                    await _grammarCheckClient.CheckAsync(field.Text, "en", timeout.Token);
 
-            // A provider's HTTP client may wrap our timeout in its own exception type, so judge by the
-            // timeout token rather than by the exception.
-            bool timedOut = timeout.IsCancellationRequested;
-            _logger.LogWarning(
-                exception,
-                timedOut
-                    ? "Grammar check timed out for {PropertyPath} on node {NodeId}."
-                    : "Grammar check failed for {PropertyPath} on node {NodeId}.",
-                field.Extracted.PropertyPath,
-                field.Node.Id);
+                // The provider doesn't know which field it was given, so record it - otherwise the report
+                // and its export have a blank Field for every grammar issue.
+                field.GrammarIssues.AddRange(
+                    IgnoredWordFilter
+                        .RemoveIgnoredSpelling(grammarIssues, _ignoredWordStore)
+                        .Select(issue => (string.IsNullOrEmpty(issue.PropertyAlias)
+                                ? issue.WithPropertyAlias(field.Extracted.PropertyPath)
+                                : issue)
+                            .WithOccurrenceIndex(IssueLocation.OccurrenceIndexOf(field.Text, issue.OriginalText, issue.Offset))));
+                return;
+            }
+            catch (Exception exception)
+            {
+                // The scan itself was cancelled (e.g. the browser went away): stop, don't warn.
+                cancellationToken.ThrowIfCancellationRequested();
 
-            field.Warnings.Add(timedOut
-                ? $"Skipped grammar check for {field.Label}: no response from the AI provider within {options.ScanRequestTimeoutSeconds} seconds. If your provider is slow, raise Wordsmith:Grammar:ScanRequestTimeoutSeconds."
-                : $"Skipped grammar check for {field.Label}: {exception.Message}");
+                // A provider's HTTP client may wrap our timeout in its own exception type, so judge by the
+                // timeout token rather than by the exception.
+                bool timedOut = timeout.IsCancellationRequested;
+
+                if (!timedOut && exception is GrammarProviderException { IsTransient: true } && attempt < options.ScanRetryAttempts)
+                {
+                    TimeSpan delay = TimeSpan.FromSeconds(Math.Max(0, options.ScanRetryDelaySeconds) * Math.Pow(2, attempt));
+                    _logger.LogInformation(
+                        "Grammar check hit a temporary error for {PropertyPath} on node {NodeId}; trying again in {Delay}.",
+                        field.Extracted.PropertyPath,
+                        field.Node.Id,
+                        delay);
+                    await Task.Delay(delay, cancellationToken);
+                    continue;
+                }
+
+                _logger.LogWarning(
+                    exception,
+                    timedOut
+                        ? "Grammar check timed out for {PropertyPath} on node {NodeId}."
+                        : "Grammar check failed for {PropertyPath} on node {NodeId}.",
+                    field.Extracted.PropertyPath,
+                    field.Node.Id);
+
+                field.Warnings.Add(timedOut
+                    ? $"Skipped grammar check for {field.Label}: no response from the AI provider within {options.ScanRequestTimeoutSeconds} seconds. If your provider is slow, raise Wordsmith:Grammar:ScanRequestTimeoutSeconds."
+                    : $"Skipped grammar check for {field.Label}: {exception.Message}");
+                return;
+            }
         }
     }
 

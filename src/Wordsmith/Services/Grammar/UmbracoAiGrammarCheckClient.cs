@@ -4,6 +4,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.AI.Core.Chat;
+using Umbraco.AI.Core.Providers.Errors;
 using Wordsmith.Models;
 using Wordsmith.Options;
 
@@ -65,10 +66,8 @@ public sealed class UmbracoAiGrammarCheckClient : IGrammarCheckClient
         }
         catch (Exception ex)
         {
-            throw new GrammarProviderException(
-                ProviderName,
-                $"Umbraco.AI chat request failed for profile '{profileAlias}'. Check that a Connection and a Profile aliased '{profileAlias}' are configured in Umbraco.AI's backoffice settings.",
-                ex);
+            (string message, bool isTransient) = Describe(ex, profileAlias);
+            throw new GrammarProviderException(ProviderName, message, ex, isTransient);
         }
 
         string rawText = response.Text;
@@ -89,6 +88,53 @@ public sealed class UmbracoAiGrammarCheckClient : IGrammarCheckClient
         {
             throw new GrammarResponseFormatException(ProviderName, "Failed to parse Umbraco.AI response as JSON.", ex);
         }
+    }
+
+    /// <summary>
+    /// Says what went wrong in words that point at the fix, and whether trying again might help. Umbraco.AI
+    /// sorts provider failures into categories; anything else is most likely a missing Connection or Profile.
+    /// </summary>
+    internal static (string Message, bool IsTransient) Describe(Exception exception, string profileAlias)
+    {
+        AIProviderException? provider = FindProviderException(exception);
+        if (provider is null)
+        {
+            return (
+                $"Umbraco.AI chat request failed for profile '{profileAlias}'. Check that a Connection and a Profile aliased '{profileAlias}' are configured in Umbraco.AI's backoffice settings. ({OneLine(exception.GetBaseException().Message)})",
+                false);
+        }
+
+        string said = OneLine(string.IsNullOrWhiteSpace(provider.Info.RawMessage) ? provider.UserMessage : provider.Info.RawMessage);
+
+        return provider.Category switch
+        {
+            AIProviderErrorCategory.Transient => ($"The AI provider is busy or temporarily unavailable. It said: {said}", true),
+            AIProviderErrorCategory.RateLimited => ("The AI provider is rate limiting requests. Try again shortly, or lower Wordsmith:Grammar:ScanMaxConcurrency or raise Wordsmith:Grammar:ScanRequestIntervalMs.", true),
+            AIProviderErrorCategory.NetworkError => ($"Couldn't reach the AI provider. Check the network connection. ({said})", true),
+            AIProviderErrorCategory.Authentication => ($"The AI provider rejected the credentials for profile '{profileAlias}'. Check the API key on the Profile's Connection in Umbraco.AI.", false),
+            AIProviderErrorCategory.NotFound => ($"The AI provider couldn't find what profile '{profileAlias}' asks for, such as its model. Check the Profile and its Connection in Umbraco.AI. ({said})", false),
+            AIProviderErrorCategory.InvalidRequest => ($"The AI provider rejected the request: {said}", false),
+            _ => ($"The AI provider returned an error: {said}", false),
+        };
+    }
+
+    private static AIProviderException? FindProviderException(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is AIProviderException provider)
+            {
+                return provider;
+            }
+        }
+
+        return null;
+    }
+
+    private static string OneLine(string? text)
+    {
+        string line = string.Join(' ', (text ?? string.Empty).Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        return line.Length > 300 ? line[..300] + "..." : line;
     }
 
     internal static string BuildSystemPrompt(string language) =>

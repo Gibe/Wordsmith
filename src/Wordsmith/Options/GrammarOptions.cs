@@ -41,4 +41,17 @@ public sealed class GrammarOptions
     /// a busy day, so keep it generous. Defaults to 120 seconds; 0 means wait indefinitely.
     /// </summary>
     public int ScanRequestTimeoutSeconds { get; set; } = 120;
+
+    /// <summary>
+    /// How many times a scan tries a field again when the provider is busy or can't be reached for a moment
+    /// (a "high demand" or rate limit response, say). Failures that won't fix themselves, like a wrong API key,
+    /// are not retried. Defaults to 2; 0 turns retrying off.
+    /// </summary>
+    public int ScanRetryAttempts { get; set; } = 2;
+
+    /// <summary>
+    /// How long to wait before the first retry, in seconds. Each further retry waits twice as long as the one
+    /// before. Defaults to 3.
+    /// </summary>
+    public int ScanRetryDelaySeconds { get; set; } = 3;
 }

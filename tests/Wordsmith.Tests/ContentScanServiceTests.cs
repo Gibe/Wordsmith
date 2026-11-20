@@ -110,6 +110,68 @@ public class ContentScanServiceTests
             NullLogger<ContentScanService>.Instance);
     }
 
+    private static GrammarProviderException Busy() => new("Umbraco.AI", "The AI provider is busy.", isTransient: true);
+
+    [Fact]
+    public async Task ABusyProvider_IsRetriedAndTheFieldIsStillChecked()
+    {
+        int calls = 0;
+        var service = CreateService(
+            (text, ct) => ++calls < 3 ? throw Busy() : Result(Issue("teh")),
+            ["a"],
+            new GrammarOptions { ScanRetryAttempts = 2, ScanRetryDelaySeconds = 0 });
+
+        ScanResultDto result = await service.ScanAsync();
+
+        Assert.Equal(3, calls);
+        Assert.Empty(result.Warnings);
+        Assert.Equal(1, result.TotalIssues);
+    }
+
+    [Fact]
+    public async Task ABusyProvider_GivesUpAfterTheConfiguredRetriesAndWarns()
+    {
+        int calls = 0;
+        var service = CreateService(
+            (text, ct) => { calls++; throw Busy(); },
+            ["a"],
+            new GrammarOptions { ScanRetryAttempts = 2, ScanRetryDelaySeconds = 0 });
+
+        ScanResultDto result = await service.ScanAsync();
+
+        Assert.Equal(3, calls);
+        Assert.Contains("The AI provider is busy.", Assert.Single(result.Warnings));
+    }
+
+    [Fact]
+    public async Task AFailureThatIsNotTemporary_IsNotRetried()
+    {
+        int calls = 0;
+        var service = CreateService(
+            (text, ct) => { calls++; throw new GrammarProviderException("Umbraco.AI", "Bad key."); },
+            ["a"],
+            new GrammarOptions { ScanRetryAttempts = 2, ScanRetryDelaySeconds = 0 });
+
+        ScanResultDto result = await service.ScanAsync();
+
+        Assert.Equal(1, calls);
+        Assert.Single(result.Warnings);
+    }
+
+    [Fact]
+    public async Task WithRetriesSwitchedOff_ABusyProviderIsTriedOnce()
+    {
+        int calls = 0;
+        var service = CreateService(
+            (text, ct) => { calls++; throw Busy(); },
+            ["a"],
+            new GrammarOptions { ScanRetryAttempts = 0 });
+
+        await service.ScanAsync();
+
+        Assert.Equal(1, calls);
+    }
+
     [Fact]
     public async Task GrammarChecks_RunConcurrentlyUpToTheConfiguredLimit()
     {

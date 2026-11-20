@@ -8,10 +8,14 @@ public sealed class GrammarProviderException : Exception
 {
     public string Provider { get; }
 
-    public GrammarProviderException(string provider, string message, Exception? inner = null)
+    /// <summary>The provider is busy or can't be reached right now, so trying again shortly may work.</summary>
+    public bool IsTransient { get; }
+
+    public GrammarProviderException(string provider, string message, Exception? inner = null, bool isTransient = false)
         : base(message, inner)
     {
         Provider = provider;
+        IsTransient = isTransient;
     }
 }
 
