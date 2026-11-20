@@ -205,6 +205,37 @@ public class IncrementalScanTests
     }
 
     [Fact]
+    public async Task AReportWithWarningsButNoRecordOfWhichPagesIsNotUsedAsABaseline()
+    {
+        // Reports saved before incomplete pages were recorded: some pages may have had a check skipped, and we can't tell which.
+        Page first = PageOf("First", LastScan.AddDays(-3));
+        Page second = PageOf("Second", LastScan.AddDays(-3));
+        var (service, grammarChecked) = CreateService([first, second]);
+        ScanResultDto previous = Previous([Reported(first, Issue("kept"))]);
+        previous.Warnings = ["Skipped grammar check for Second (2)/body: no response from the AI provider."];
+
+        ScanResultDto result = await service.ScanChangesAsync(previous);
+
+        Assert.Equal(2, grammarChecked.Count);
+        Assert.Null(result.NodesRechecked);
+    }
+
+    [Fact]
+    public async Task AReportWithWarningsAndARecordOfWhichPagesIsStillABaseline()
+    {
+        Page first = PageOf("First", LastScan.AddDays(-3));
+        Page second = PageOf("Second", LastScan.AddDays(-3));
+        var (service, grammarChecked) = CreateService([first, second]);
+        ScanResultDto previous = Previous([], second.Key);
+        previous.Warnings = ["Skipped grammar check for Second (2)/body: no response from the AI provider."];
+
+        ScanResultDto result = await service.ScanChangesAsync(previous);
+
+        Assert.Equal([second.Text], grammarChecked);
+        Assert.Equal(1, result.NodesRechecked);
+    }
+
+    [Fact]
     public async Task NothingIsCheckedWhenNothingHasChanged()
     {
         Page untouched = PageOf("Untouched", LastScan.AddDays(-3));

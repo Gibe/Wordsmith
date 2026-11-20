@@ -66,6 +66,13 @@ public class ContentScanService : IContentScanService
         IProgress<ScanProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
+        // Reports saved before incomplete pages were recorded can have skipped checks we can't place. A baseline that
+        // says it skipped something but not where would carry those pages over unchecked, so check everything.
+        if (previous.Warnings.Count > 0 && previous.IncompleteNodeIds.Count == 0)
+        {
+            return await ScanAsync(progress, cancellationToken);
+        }
+
         // The new report is dated from when this scan began, so a page edited while it runs is picked up by the next one.
         DateTime startedUtc = DateTime.UtcNow;
         List<IContent> all = CollectAllNodes();
