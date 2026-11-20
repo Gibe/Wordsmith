@@ -1,11 +1,16 @@
 name: Release Package
 
-# This action will start when a correctly formatted tag is pushed (e.g. 0.1.0)
+# Starts when a version tag is pushed, e.g. 0.1.0, or 0.1.0-beta for a pre-release.
+# The tag becomes the NuGet package version.
 
 on:
   push:
     tags:
       - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+-*'
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -13,15 +18,66 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
+        with:
+          # Full history, so the next step can tell whether the tag is on main.
+          fetch-depth: 0
+
+      # main only accepts changes through pull requests, so a release should only ever be cut from
+      # a commit that has been merged there - not from a tag pushed on an unreviewed branch.
+      - name: Check the tag is on main
+        run: |
+          if ! git branch -r --contains "$GITHUB_SHA" | grep -q 'origin/main$'; then
+            echo "::error::Tag ${GITHUB_REF_NAME} is not on main. Merge to main first, then tag that commit."
+            exit 1
+          fi
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v2
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
 
-      - name: Build & Pack
-        run: dotnet pack src/Wordsmith/Wordsmith.csproj -c Release /p:Version=${{github.ref_name}}
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: src/Wordsmith/Client/.nvmrc
+          cache: npm
+          cache-dependency-path: src/Wordsmith/Client/package-lock.json
 
+      # Umbraco loads the bundle as wordsmith.js?umb__rnd=<the manifest's version>, so the version has to
+      # change with every release. Left alone, browsers that cached the last version's bundle would keep
+      # running it after an upgrade. Stamped before the build, which copies the manifest into the package.
+      - name: Stamp the release version into the package manifest
+        working-directory: src/Wordsmith/Client
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          node -e "const fs = require('fs'); const file = 'public/umbraco-package.json'; const manifest = JSON.parse(fs.readFileSync(file, 'utf8')); manifest.version = process.env.VERSION; fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n');"
+
+      # Build the frontend here rather than trusting the bundle committed under wwwroot, so a
+      # forgotten rebuild can't ship a stale bundle. The freshly built bundle is what gets packed.
+      - name: Frontend - install, test and build
+        working-directory: src/Wordsmith/Client
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Check the built manifest carries the release version
+        working-directory: src/Wordsmith/Client
+        run: |
+          built=$(node -p "require('../wwwroot/App_Plugins/Wordsmith/umbraco-package.json').version")
+          if [ "$built" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The built package manifest says version $built, but the tag is $GITHUB_REF_NAME."
+            exit 1
+          fi
+
+      - name: Test
+        run: dotnet test tests/Wordsmith.Tests -c Release
+
+      - name: Pack
+        run: dotnet pack src/Wordsmith/Wordsmith.csproj -c Release -p:Version=${{ github.ref_name }} -o ./artifacts
+
+      # --skip-duplicate lets a failed run be re-run without erroring on a version that already published.
       - name: Push to NuGet
-        run: dotnet nuget push **/*.nupkg -k ${{secrets.NUGET_API_KEY}} -s https://api.nuget.org/v3/index.json
+        run: dotnet nuget push "./artifacts/*.nupkg" -k ${{ secrets.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json --skip-duplicate
