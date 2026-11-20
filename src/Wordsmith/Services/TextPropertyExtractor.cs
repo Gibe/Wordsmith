@@ -286,7 +286,7 @@ public partial class TextPropertyExtractor : ITextPropertyExtractor
     private static IEnumerable<ExtractedTextProperty> ExtractFromRichText(string alias, string? markup, string? blocksJson, string path)
     {
         string plainText = HtmlTextNormalizer.Normalize(markup ?? string.Empty);
-        if (!string.IsNullOrWhiteSpace(plainText) && LooksLikeNaturalLanguage(plainText))
+        if (!string.IsNullOrWhiteSpace(plainText))
         {
             yield return new ExtractedTextProperty(alias, "Umbraco.RichText", markup!, plainText, path);
         }

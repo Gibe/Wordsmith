@@ -256,6 +256,57 @@ public class TextPropertyExtractorTests
         Assert.Equal("Embedded rich text inside a block.", found.PlainText);
     }
 
+    // A rich text field is text whatever its length, as it is at the top level: a short heading or one-word
+    // paragraph still has to reach the spell checker.
+    [Theory]
+    [InlineData("<p>Welcomme</p>", "Welcomme")]
+    [InlineData("<p>Contactt us</p>", "Contactt us")]
+    public void ExtractAll_ShortRichTextFieldInsideABlock_IsChecked_WhenStoredAsAnObject(string markup, string expected)
+    {
+        string json = """
+            {"layout":{},"contentData":[{"contentTypeKey":"c1","key":"k1","values":[
+              {"alias":"richBody","value":{"markup":"MARKUP","blocks":{"layout":{},"contentData":[],"settingsData":[],"expose":[]}}}
+            ]}],"settingsData":[],"expose":[]}
+            """.Replace("MARKUP", markup);
+        var extractor = new TextPropertyExtractor();
+        IProperty property = CreateProperty("blocks", "Umbraco.BlockList", json);
+
+        ExtractedTextProperty found = Assert.Single(extractor.ExtractAll(property));
+
+        Assert.Equal(expected, found.PlainText);
+        Assert.Equal("blocks > block[0] > richBody", found.PropertyPath);
+    }
+
+    [Fact]
+    public void ExtractAll_ShortRichTextFieldInsideABlock_IsChecked_WhenStoredAsAJsonString()
+    {
+        const string json = """
+            {"layout":{},"contentData":[{"contentTypeKey":"c1","key":"k1","values":[
+              {"alias":"richBody","value":"{\"markup\":\"<p>Welcomme</p>\",\"blocks\":{\"layout\":{},\"contentData\":[],\"settingsData\":[],\"expose\":[]}}"}
+            ]}],"settingsData":[],"expose":[]}
+            """;
+        var extractor = new TextPropertyExtractor();
+        IProperty property = CreateProperty("blocks", "Umbraco.BlockList", json);
+
+        ExtractedTextProperty found = Assert.Single(extractor.ExtractAll(property));
+
+        Assert.Equal("Welcomme", found.PlainText);
+    }
+
+    [Fact]
+    public void ExtractAll_EmptyRichTextFieldInsideABlock_IsStillSkipped()
+    {
+        const string json = """
+            {"layout":{},"contentData":[{"contentTypeKey":"c1","key":"k1","values":[
+              {"alias":"richBody","value":{"markup":"<p>  </p>","blocks":{"layout":{},"contentData":[],"settingsData":[],"expose":[]}}}
+            ]}],"settingsData":[],"expose":[]}
+            """;
+        var extractor = new TextPropertyExtractor();
+        IProperty property = CreateProperty("blocks", "Umbraco.BlockList", json);
+
+        Assert.Empty(extractor.ExtractAll(property));
+    }
+
     [Fact]
     public void ExtractAll_BlocksNestedInsideARichTextFieldInsideABlock_AreChecked()
     {
