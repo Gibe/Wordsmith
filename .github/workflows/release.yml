@@ -16,6 +16,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    permissions:
+      contents: read
+      id-token: write
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -78,6 +82,14 @@ jobs:
       - name: Pack
         run: dotnet pack src/Wordsmith/Wordsmith.csproj -c Release -p:Version=${{ github.ref_name }} -o ./artifacts
 
+      # Trusted publishing: nuget.org trusts this repository's workflow, so there is no API key to store.
+      # NUGET_USER is the name of the nuget.org account that owns the package.
+      - name: NuGet login (trusted publishing)
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       # --skip-duplicate lets a failed run be re-run without erroring on a version that already published.
       - name: Push to NuGet
-        run: dotnet nuget push "./artifacts/*.nupkg" -k ${{ secrets.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push "./artifacts/*.nupkg" -k ${{ steps.login.outputs.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json --skip-duplicate
