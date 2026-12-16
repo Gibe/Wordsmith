@@ -1,7 +1,7 @@
 import type { Editor } from "@umbraco-cms/backoffice/tiptap";
 import type { GrammarIssue, EditorGrammarCheckResult } from "../services/grammar-checker.types.js";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 
 export type GrammarEditorStatus = "idle" | "checking" | "success" | "error";
 
@@ -56,9 +56,15 @@ export function createGrammarPlugin() {
           return DecorationSet.empty;
         }
 
-        const current = transaction.docChanged
-          ? decorationSet.map(transaction.mapping, transaction.doc)
-          : decorationSet;
+        let current = decorationSet;
+        if (transaction.docChanged) {
+          current = decorationSet.map(transaction.mapping, transaction.doc);
+
+          // An underline is a verdict on the text as it was when it was checked. Once the author edits
+          // that text the verdict is out of date - they may well have fixed it - so drop it rather than
+          // leave a mark on a word that is now right. A fresh check puts back whatever is still wrong.
+          current = current.remove(findDecorationsTouchedByEdit(current, transaction));
+        }
 
         if (meta?.type === "remove" && meta.ids?.length) {
           const ids = new Set(meta.ids);
@@ -76,6 +82,89 @@ export function createGrammarPlugin() {
       },
     },
   });
+}
+
+const wordCharacter = /[\p{L}\p{N}]/u;
+
+/**
+ * The underlines whose word an edit changed. That is any change inside or across the word, and also
+ * a change at its edge that alters what the word is: deleting its first or last letter, deleting the
+ * space that joined it to a neighbour, or typing a letter straight onto it. Typing a space or
+ * punctuation beside a word leaves it as it was.
+ */
+function findDecorationsTouchedByEdit(decorations: DecorationSet, transaction: Transaction): Array<Decoration> {
+  const touched = new Set<Decoration>();
+
+  transaction.mapping.maps.forEach((stepMap, index) => {
+    const laterSteps = transaction.mapping.slice(index + 1);
+
+    stepMap.forEach((oldStart: number, oldEnd: number, newStart: number, newEnd: number) => {
+      // Ranges are in the document as it was after this step: bring them to the final document, which
+      // is what the (already mapped) decorations are in.
+      const from = laterSteps.map(newStart, -1);
+      const to = laterSteps.map(newEnd, 1);
+
+      // A deletion has no width in the new document, so it can't be told from an insertion by its
+      // range alone: the step's old range says whether anything was removed.
+      const removedContent = oldEnd > oldStart;
+      const inserted = to > from ? transaction.doc.textBetween(from, to) : "";
+
+      // `find` includes decorations that merely touch the range, so edges are covered too.
+      for (const decoration of decorations.find(from, to)) {
+        if (editChangesWord(decoration, from, to, removedContent, inserted)) {
+          touched.add(decoration);
+        }
+      }
+    });
+  });
+
+  return [...touched];
+}
+
+function editChangesWord(decoration: Decoration, from: number, to: number, removedContent: boolean, inserted: string): boolean {
+  const insideTheWord = decoration.from < from && to < decoration.to;
+  const overlapsTheWord = to > from && decoration.from < to && decoration.to > from;
+  if (insideTheWord || overlapsTheWord) {
+    return true;
+  }
+
+  // The edit sits against the word's edge. Removing text there cuts the word or joins it to its
+  // neighbour (a stray punctuation mark going too just costs a harmless re-check).
+  if (removedContent) {
+    return true;
+  }
+
+  // Typing there only matters if it adds to the word: a letter or digit does, a space or punctuation doesn't.
+  if (decoration.to === from) {
+    return wordCharacter.test(inserted.charAt(0));
+  }
+
+  if (decoration.from === to) {
+    return wordCharacter.test(inserted.charAt(inserted.length - 1));
+  }
+
+  return false;
+}
+
+/**
+ * Forgets the stored issues whose underline an edit has removed, so the status bar's count and the
+ * hover popover agree with what is actually underlined. Call after the document changes.
+ */
+export function pruneEditedIssues(editor: Editor) {
+  const storage = ensureGrammarStorage(editor);
+
+  // This runs after every edit, so read the surviving underlines once and check issues against that,
+  // rather than searching all the underlines again for each issue.
+  const underlined = new Set(
+    (grammarPluginKey.getState(editor.state)?.find() ?? []).map((decoration) => (decoration.spec as IssueDecorationSpec).issueId),
+  );
+  const remaining = storage.issues.filter((issue) => underlined.has(issue.id));
+
+  if (remaining.length !== storage.issues.length) {
+    storage.issues = remaining;
+    // Nudge the status bar, which reads the storage on every transaction.
+    triggerGrammarRefresh(editor);
+  }
 }
 
 export function ensureGrammarStorage(editor: Editor): GrammarEditorStorage {

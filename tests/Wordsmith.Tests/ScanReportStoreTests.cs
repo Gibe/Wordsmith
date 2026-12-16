@@ -64,4 +64,15 @@ public class ScanReportStoreTests
         Assert.Equal(3, relabelled.Offset);
         Assert.Equal(4, relabelled.Length);
     }
+
+    [Fact]
+    public void NormaliseLegacySources_KeepsTheOccurrenceIndex()
+    {
+        var report = Report("Gemini");
+        report.Pages[0].Issues = [report.Pages[0].Issues[0].WithOccurrenceIndex(3)];
+
+        ScanReportStore.NormaliseLegacySources(report);
+
+        Assert.Equal(3, report.Pages[0].Issues[0].OccurrenceIndex);
+    }
 }

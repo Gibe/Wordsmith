@@ -16,6 +16,8 @@ export interface GrammarIssue {
   suggestions: Array<string>;
   offset: number;
   length: number;
+  /** Which occurrence of `originalText` in the field this is (0 = first). Missing in reports saved before it was recorded. */
+  occurrenceIndex?: number | null;
 }
 
 export interface PageScanResult {
@@ -36,6 +38,8 @@ export interface ScanResult {
   totalIssues: number;
   pages: Array<PageScanResult>;
   warnings: Array<string>;
+  /** Set when only the pages edited since the previous report were checked again: how many that was. */
+  nodesRechecked?: number | null;
 }
 
 export interface ScanReportSummary {
@@ -72,6 +76,16 @@ export interface EditorGrammarCheckResult {
 export interface GrammarStatus {
   provider: string;
   configured: boolean;
+}
+
+/**
+ * Shape of `GET wordsmith/api/v1/scan-progress/{scanId}`: how far a running site scan has got.
+ * `unknown` means this server has no record of that scan (it is not running here, or finished long ago).
+ */
+export interface ScanProgress {
+  state: "unknown" | "starting" | "running" | "complete";
+  completed: number;
+  total: number;
 }
 
 /**

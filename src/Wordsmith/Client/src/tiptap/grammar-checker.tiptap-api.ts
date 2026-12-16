@@ -4,6 +4,7 @@ import { UmbTiptapExtensionApiBase } from "@umbraco-cms/backoffice/tiptap";
 import {
   createEmptyStorage,
   createGrammarPlugin,
+  pruneEditedIssues,
 } from "./grammar-checker.shared.js";
 import { GrammarIssuePopover } from "./grammar-checker.tiptap-popover.js";
 
@@ -49,6 +50,10 @@ export default class GrammarCheckerTiptapExtensionApi extends UmbTiptapExtension
           // Hover an underlined word for the message, suggested fixes and "Ignore word". It removes
           // itself when the editor is destroyed.
           new GrammarIssuePopover(this.editor);
+        },
+        onUpdate() {
+          // The author edited the text: edited words lose their underline, so keep the stored issues in step.
+          pruneEditedIssues(this.editor);
         },
       }),
     ];

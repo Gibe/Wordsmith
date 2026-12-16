@@ -36,7 +36,9 @@ public sealed class ScanReportStore : IScanReportStore
             Warnings = result.Warnings,
             NodesScanned = result.NodesScanned,
             PropertiesChecked = result.PropertiesChecked,
-            TotalIssues = result.TotalIssues
+            TotalIssues = result.TotalIssues,
+            NodesRechecked = result.NodesRechecked,
+            IncompleteNodeIds = result.IncompleteNodeIds
         };
 
         WordsmithScanReportDto dto = new()
@@ -84,7 +86,9 @@ public sealed class ScanReportStore : IScanReportStore
             .Select(row => new ScanReportSummaryDto
             {
                 Id = row.Id,
-                CreatedUtc = row.CreatedUtc,
+                // The database hands back an Unspecified-kind DateTime, which is serialized without a
+                // trailing Z and so shown by the browser as local time - an hour out during BST.
+                CreatedUtc = DateTime.SpecifyKind(row.CreatedUtc, DateTimeKind.Utc),
                 NodesScanned = row.NodesScanned,
                 PropertiesChecked = row.PropertiesChecked,
                 TotalIssues = row.TotalIssues,
@@ -125,19 +129,7 @@ public sealed class ScanReportStore : IScanReportStore
         foreach (PageScanResultDto page in result.Pages)
         {
             page.Issues = page.Issues
-                .Select(issue => issue.Source is "Hunspell" or "Umbraco.AI"
-                    ? issue
-                    : new GrammarIssueDto
-                    {
-                        PropertyAlias = issue.PropertyAlias,
-                        IssueType = issue.IssueType,
-                        Source = "Umbraco.AI",
-                        Message = issue.Message,
-                        OriginalText = issue.OriginalText,
-                        Suggestions = issue.Suggestions,
-                        Offset = issue.Offset,
-                        Length = issue.Length
-                    })
+                .Select(issue => issue.Source is "Hunspell" or "Umbraco.AI" ? issue : issue.WithSource("Umbraco.AI"))
                 .ToList();
         }
     }

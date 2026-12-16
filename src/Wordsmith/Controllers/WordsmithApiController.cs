@@ -27,6 +27,7 @@ namespace Wordsmith.Controllers
         private readonly IScanReportExporter _scanReportExporter;
         private readonly ISpellCheckService _spellCheckService;
         private readonly IIgnoredWordStore _ignoredWordStore;
+        private readonly IScanProgressTracker _scanProgressTracker;
         private readonly IGrammarCheckClient _grammarCheckClient;
         private readonly IAIProfileService _profileService;
         private readonly GrammarOptions _grammarOptions;
@@ -38,6 +39,7 @@ namespace Wordsmith.Controllers
             IScanReportExporter scanReportExporter,
             ISpellCheckService spellCheckService,
             IIgnoredWordStore ignoredWordStore,
+            IScanProgressTracker scanProgressTracker,
             IGrammarCheckClient grammarCheckClient,
             IAIProfileService profileService,
             IOptions<GrammarOptions> grammarOptions)
@@ -48,6 +50,7 @@ namespace Wordsmith.Controllers
             _scanReportExporter = scanReportExporter;
             _spellCheckService = spellCheckService;
             _ignoredWordStore = ignoredWordStore;
+            _scanProgressTracker = scanProgressTracker;
             _grammarCheckClient = grammarCheckClient;
             _profileService = profileService;
             _grammarOptions = grammarOptions.Value;
@@ -118,16 +121,50 @@ namespace Wordsmith.Controllers
             CanManage = _backOfficeSecurityAccessor.BackOfficeSecurity?.CurrentUser?.IsAdmin() == true
         };
 
+        /// <summary>
+        /// Scans the whole site and saves the report. Pass a <paramref name="scanId"/> (any new GUID) and poll
+        /// <c>scan-progress/{scanId}</c> from the browser to follow how far the scan has got. With
+        /// <paramref name="changesOnly"/>, only pages edited since the latest saved report are checked again
+        /// (a full scan is done if there is no earlier report to build on).
+        /// </summary>
         [HttpGet("scan")]
         [ProducesResponseType<ScanResultDto>(StatusCodes.Status200OK)]
-        public async Task<ScanResultDto> Scan(CancellationToken cancellationToken)
+        public async Task<ScanResultDto> Scan([FromQuery] Guid? scanId, [FromQuery] bool changesOnly, CancellationToken cancellationToken)
         {
-            ScanResultDto result = await _contentScanService.ScanAsync(cancellationToken);
-            ScanReportSummaryDto summary = await _scanReportStore.SaveAsync(result, cancellationToken);
-            result.Id = summary.Id;
-            result.ScannedUtc = summary.CreatedUtc;
-            return result;
+            IProgress<ScanProgress>? progress = scanId is { } id ? _scanProgressTracker.Begin(id) : null;
+
+            try
+            {
+                ScanResultDto? previous = null;
+                if (changesOnly)
+                {
+                    IReadOnlyList<ScanReportSummaryDto> history = await _scanReportStore.GetHistoryAsync(cancellationToken);
+                    if (history.Count > 0)
+                    {
+                        previous = await _scanReportStore.GetAsync(history[0].Id, cancellationToken);
+                    }
+                }
+
+                ScanResultDto result = previous is null
+                    ? await _contentScanService.ScanAsync(progress, cancellationToken)
+                    : await _contentScanService.ScanChangesAsync(previous, progress, cancellationToken);
+                ScanReportSummaryDto summary = await _scanReportStore.SaveAsync(result, cancellationToken);
+                result.Id = summary.Id;
+                result.ScannedUtc = summary.CreatedUtc;
+                return result;
+            }
+            finally
+            {
+                if (scanId is { } finishedId)
+                {
+                    _scanProgressTracker.Complete(finishedId);
+                }
+            }
         }
+
+        [HttpGet("scan-progress/{scanId:guid}")]
+        [ProducesResponseType<ScanProgressDto>(StatusCodes.Status200OK)]
+        public ScanProgressDto ScanProgress(Guid scanId) => _scanProgressTracker.Get(scanId);
 
         [HttpGet("scan-node/{contentKey:guid}")]
         [ProducesResponseType<ScanResultDto>(StatusCodes.Status200OK)]
@@ -203,7 +240,10 @@ namespace Wordsmith.Controllers
             {
                 string language = string.IsNullOrWhiteSpace(culture) ? "en" : culture;
                 IReadOnlyList<GrammarIssueDto> grammarIssues = await _grammarCheckClient.CheckAsync(text, language, cancellationToken);
-                issues.AddRange(IgnoredWordFilter.RemoveIgnoredSpelling(grammarIssues, _ignoredWordStore));
+                issues.AddRange(
+                    IgnoredWordFilter
+                        .RemoveIgnoredSpelling(grammarIssues, _ignoredWordStore)
+                        .Select(issue => string.IsNullOrEmpty(issue.PropertyAlias) ? issue.WithPropertyAlias(propertyAlias) : issue));
             }
             catch (OperationCanceledException)
             {
