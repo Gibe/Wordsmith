@@ -321,7 +321,11 @@ export class WordsmithIssuesTableElement extends UmbElementMixin(LitElement) {
         color: var(--uui-color-text-alt, #53606c);
       }
 
+      /* A fixed width, so the buttons stay on one line however long the other columns' text is. */
       .actions {
+        flex: 0 0 200px;
+        flex-wrap: nowrap;
+        gap: var(--uui-size-space-2, 6px);
         white-space: nowrap;
       }
 
