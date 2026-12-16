@@ -1,6 +1,6 @@
 import { LitElement as P, nothing as c, html as l, css as M, property as h, customElement as I, state as G } from "@umbraco-cms/backoffice/external/lit";
-import { UmbElementMixin as E } from "@umbraco-cms/backoffice/element-api";
-import { w as A } from "./wordsmith-styles-DOm0LlAo.js";
+import { UmbElementMixin as A } from "@umbraco-cms/backoffice/element-api";
+import { w as E } from "./wordsmith-styles-DOm0LlAo.js";
 import { d as le } from "./fix-locator-CAFBjCCP.js";
 import { i as F, a as U } from "./fix-basket-DBfkszst.js";
 import { i as oe } from "./scan-result.utils-COXQOHlq.js";
@@ -9,7 +9,7 @@ var ne = Object.defineProperty, re = Object.getOwnPropertyDescriptor, m = (e, t,
     (u = e[o]) && (i = (s ? u(t, a, i) : u(i)) || i);
   return s && i && ne(t, a, i), i;
 };
-let g = class extends E(P) {
+let g = class extends A(P) {
   constructor() {
     super(...arguments), this.count = 0, this.total = 0, this.applyLabel = "Review and apply";
   }
@@ -34,7 +34,7 @@ let g = class extends E(P) {
   }
 };
 g.styles = [
-  A,
+  E,
   M`
       /* Stays in view at the bottom of the scrolling page while fixes are being added. */
       :host {
@@ -102,20 +102,20 @@ var pe = Object.defineProperty, he = Object.getOwnPropertyDescriptor, j = (e) =>
   for (var i = s > 1 ? void 0 : s ? he(t, a) : t, o = e.length - 1, u; o >= 0; o--)
     (u = e[o]) && (i = (s ? u(t, a, i) : u(i)) || i);
   return s && i && pe(t, a, i), i;
-}, de = (e, t, a) => t.has(e) || j("Cannot " + a), ge = (e, t, a) => t.has(e) ? j("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, a), Y = (e, t, a) => (de(e, t, "access private method"), a), $, q, J;
+}, de = (e, t, a) => t.has(e) || j("Cannot " + a), ge = (e, t, a) => t.has(e) ? j("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, a), Y = (e, t, a) => (de(e, t, "access private method"), a), x, q, J;
 function B(e, t) {
   return `${e} ${t}${e === 1 ? "" : "s"}`;
 }
-let x = class extends E(P) {
+let $ = class extends A(P) {
   constructor() {
-    super(...arguments), ge(this, $), this.warnings = [];
+    super(...arguments), ge(this, x), this.warnings = [];
   }
   render() {
     const e = ce(this.warnings);
-    return e.length === 0 ? c : l`<div class="warnings" role="status">${e.map((t) => Y(this, $, J).call(this, t))}</div>`;
+    return e.length === 0 ? c : l`<div class="warnings" role="status">${e.map((t) => Y(this, x, J).call(this, t))}</div>`;
   }
 };
-$ = /* @__PURE__ */ new WeakSet();
+x = /* @__PURE__ */ new WeakSet();
 q = function(e) {
   return e.kind === "other" ? e.message : `${e.kind === "grammar" ? "Grammar check" : "Spell check"} skipped for ${B(e.fieldCount, "field")} on ${B(e.pageCount, "page")}`;
 };
@@ -124,7 +124,7 @@ J = function(e) {
       <div class="warning">
         <uui-icon name="icon-alert"></uui-icon>
         <div class="body">
-          <strong>${Y(this, $, q).call(this, e)}</strong>
+          <strong>${Y(this, x, q).call(this, e)}</strong>
           ${e.kind === "other" ? c : l`<p class="reason">${e.message}</p>`}
           ${e.targets.length > 0 ? l`
                 <details>
@@ -138,8 +138,8 @@ J = function(e) {
       </div>
     `;
 };
-x.styles = [
-  A,
+$.styles = [
+  E,
   M`
       :host {
         display: block;
@@ -196,10 +196,10 @@ x.styles = [
 ];
 H([
   h({ attribute: !1 })
-], x.prototype, "warnings", 2);
-x = H([
+], $.prototype, "warnings", 2);
+$ = H([
   I("wordsmith-warnings")
-], x);
+], $);
 function K(e) {
   if (!e)
     return [];
@@ -255,7 +255,7 @@ var be = Object.defineProperty, me = Object.getOwnPropertyDescriptor, Q = (e) =>
 function R(e) {
   return e.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 }
-let p = class extends E(P) {
+let p = class extends A(P) {
   constructor() {
     super(...arguments), k(this, n), this.rows = [], this.showPage = !1, this.canIgnore = !1, this.showFixes = !1, this.fixes = /* @__PURE__ */ new Map(), this.pageSize = 25, this._page = 1, k(this, b, /* @__PURE__ */ new Map()), this._choices = /* @__PURE__ */ new Map(), k(this, C, (e) => {
       this._page = e.target.current;
@@ -416,7 +416,7 @@ ae = function() {
     `;
 };
 p.styles = [
-  A,
+  E,
   M`
       :host {
         display: block;
@@ -458,7 +458,11 @@ p.styles = [
         color: var(--uui-color-text-alt, #53606c);
       }
 
+      /* A fixed width, so the buttons stay on one line however long the other columns' text is. */
       .actions {
+        flex: 0 0 200px;
+        flex-wrap: nowrap;
+        gap: var(--uui-size-space-2, 6px);
         white-space: nowrap;
       }
 
@@ -520,4 +524,4 @@ export {
   S as p,
   ke as w
 };
-//# sourceMappingURL=issues-table.element-CJ4f-uS-.js.map
+//# sourceMappingURL=issues-table.element-DKmMZxSp.js.map
