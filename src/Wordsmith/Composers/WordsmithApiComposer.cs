@@ -42,6 +42,7 @@ namespace Wordsmith.Composers
             // not something Wordsmith stores itself.
             builder.Services.AddSingleton<IGrammarCheckClient, UmbracoAiGrammarCheckClient>();
             builder.Services.AddSingleton<IGrammarScanRateLimiter, GrammarScanRateLimiter>();
+            builder.Services.AddScoped<IGrammarAvailability, AiProfileGrammarAvailability>();
 
             builder.Services.AddSingleton<ITextPropertyExtractor, TextPropertyExtractor>();
             builder.Services.AddScoped<IContentScanService, ContentScanService>();

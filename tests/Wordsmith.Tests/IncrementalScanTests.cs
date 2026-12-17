@@ -131,6 +131,9 @@ public class IncrementalScanTests
         var rateLimiter = new Mock<IGrammarScanRateLimiter>();
         rateLimiter.Setup(r => r.WaitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
+        var availability = new Mock<IGrammarAvailability>();
+        availability.Setup(a => a.IsConfiguredAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
         List<string> grammarChecked = [];
         var service = new ContentScanService(
             contentService.Object,
@@ -138,6 +141,7 @@ public class IncrementalScanTests
             spelling.Object,
             ignoredWords.Object,
             new FakeGrammarClient(grammarChecked, grammarFails),
+            availability.Object,
             rateLimiter.Object,
             Microsoft.Extensions.Options.Options.Create(new GrammarOptions()),
             new Mock<IPublishedUrlProvider>().Object,
