@@ -60,7 +60,8 @@ public class ContentScanServiceTests
         string[] fieldTexts,
         GrammarOptions? options = null,
         ISpellCheckService? spelling = null,
-        bool grammarConfigured = true)
+        bool grammarConfigured = true,
+        Func<Task<bool>>? availabilityLookup = null)
     {
         var properties = new List<IProperty>();
         var extractor = new Mock<ITextPropertyExtractor>();
@@ -100,7 +101,9 @@ public class ContentScanServiceTests
         rateLimiter.Setup(r => r.WaitAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
 
         var availability = new Mock<IGrammarAvailability>();
-        availability.Setup(a => a.IsConfiguredAsync(It.IsAny<CancellationToken>())).ReturnsAsync(grammarConfigured);
+        availability
+            .Setup(a => a.IsConfiguredAsync(It.IsAny<CancellationToken>()))
+            .Returns(availabilityLookup ?? (() => Task.FromResult(grammarConfigured)));
 
         return new ContentScanService(
             contentService.Object,
@@ -325,6 +328,67 @@ public class ContentScanServiceTests
         Assert.Equal(1, result.PropertiesChecked);
         PageScanResultDto page = Assert.Single(result.Pages);
         Assert.Equal("Hunspell", Assert.Single(page.Issues).Source);
+    }
+
+    [Fact]
+    public async Task IfTheProfileLookupFails_GrammarIsStillAttempted_AndSpellingResultsAreKept()
+    {
+        int calls = 0;
+        var spelling = new Mock<ISpellCheckService>();
+        spelling
+            .Setup(s => s.Check("teh", null))
+            .Returns([new SpellingIssue(0, 3, "teh", ["the"])]);
+        var service = CreateService(
+            (text, ct) =>
+            {
+                calls++;
+                return Result();
+            },
+            ["teh"],
+            spelling: spelling.Object,
+            availabilityLookup: () => throw new InvalidOperationException("lookup failed"));
+
+        ScanResultDto result = await service.ScanAsync();
+
+        Assert.Equal(1, calls);
+        PageScanResultDto page = Assert.Single(result.Pages);
+        Assert.Equal("Hunspell", Assert.Single(page.Issues).Source);
+    }
+
+    [Fact]
+    public async Task IfTheProfileLookupFails_AndGrammarFailsToo_TheFieldIsWarnedAboutAndMarkedIncomplete()
+    {
+        var service = CreateService(
+            (text, ct) => throw new InvalidOperationException("boom"),
+            ["teh"],
+            availabilityLookup: () => throw new InvalidOperationException("lookup failed"));
+
+        ScanResultDto result = await service.ScanAsync();
+
+        Assert.Contains(result.Warnings, w => w.Contains("Skipped grammar check") && w.Contains("boom"));
+        Assert.Single(result.IncompleteNodeIds);
+    }
+
+    [Fact]
+    public async Task CancellingTheScan_DuringTheProfileLookup_StopsItRatherThanFallingBack()
+    {
+        using var cancellation = new CancellationTokenSource();
+        int calls = 0;
+        var service = CreateService(
+            (text, ct) =>
+            {
+                calls++;
+                return Result();
+            },
+            ["teh"],
+            availabilityLookup: async () =>
+            {
+                await cancellation.CancelAsync();
+                throw new InvalidOperationException("lookup failed");
+            });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ScanAsync(cancellationToken: cancellation.Token));
+        Assert.Equal(0, calls);
     }
 
     [Fact]

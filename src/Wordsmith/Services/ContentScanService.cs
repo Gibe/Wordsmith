@@ -201,7 +201,20 @@ public class ContentScanService : IContentScanService
         // 2. Grammar is one slow AI call per field, so run several at once rather than one after another.
         //    Each call still waits its turn at the rate limiter, which spaces out how fast calls start.
         List<FieldScan> fields = nodeScans.SelectMany(nodeScan => nodeScan.Fields).ToList();
-        bool grammarConfigured = await _grammarAvailability.IsConfiguredAsync(cancellationToken);
+        bool grammarConfigured;
+        try
+        {
+            grammarConfigured = await _grammarAvailability.IsConfiguredAsync(cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // Not knowing is no reason to lose the spelling results. Try grammar anyway, so a real problem
+            // surfaces as a warning on each field and marks its page for another look.
+            _logger.LogWarning(exception, "Could not determine whether grammar checking is set up. Attempting the grammar checks anyway.");
+            grammarConfigured = true;
+        }
         List<FieldScan> grammarFields = grammarConfigured ? fields : [];
         progress?.Report(new ScanProgress(0, grammarFields.Count));
 
