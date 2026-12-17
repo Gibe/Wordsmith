@@ -78,7 +78,7 @@ const c = [
     name: "Wordsmith Scan View",
     alias: "Wordsmith.WorkspaceView.Scan",
     type: "workspaceView",
-    element: () => import("./dashboard.element-BYw5ANn4.js"),
+    element: () => import("./dashboard.element-DNIy22Ss.js"),
     weight: 100,
     meta: {
       label: "Scan",
@@ -142,7 +142,7 @@ const c = [
     type: "workspaceView",
     name: "Wordsmith Workspace View",
     alias: "Wordsmith.WorkspaceView.NodeScan",
-    element: () => import("./grammar-checker-workspace-view.element-B04m-4Yr.js"),
+    element: () => import("./grammar-checker-workspace-view.element-D4Noe2ZX.js"),
     weight: 50,
     meta: {
       label: "Grammar",

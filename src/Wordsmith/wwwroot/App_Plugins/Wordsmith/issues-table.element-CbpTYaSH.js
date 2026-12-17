@@ -1,24 +1,24 @@
-import { LitElement as P, nothing as c, html as l, css as M, property as h, customElement as I, state as G } from "@umbraco-cms/backoffice/external/lit";
+import { LitElement as P, nothing as c, html as o, css as M, property as h, customElement as I, repeat as le, state as G } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin as A } from "@umbraco-cms/backoffice/element-api";
 import { w as E } from "./wordsmith-styles-DOm0LlAo.js";
-import { d as le } from "./fix-locator-CAFBjCCP.js";
+import { d as oe } from "./fix-locator-CAFBjCCP.js";
 import { i as F, a as U } from "./fix-basket-DBfkszst.js";
-import { i as oe } from "./scan-result.utils-COXQOHlq.js";
-var ne = Object.defineProperty, re = Object.getOwnPropertyDescriptor, m = (e, t, a, s) => {
-  for (var i = s > 1 ? void 0 : s ? re(t, a) : t, o = e.length - 1, u; o >= 0; o--)
-    (u = e[o]) && (i = (s ? u(t, a, i) : u(i)) || i);
-  return s && i && ne(t, a, i), i;
+import { i as ne } from "./scan-result.utils-COXQOHlq.js";
+var re = Object.defineProperty, ue = Object.getOwnPropertyDescriptor, m = (e, t, s, a) => {
+  for (var i = a > 1 ? void 0 : a ? ue(t, s) : t, l = e.length - 1, r; l >= 0; l--)
+    (r = e[l]) && (i = (a ? r(t, s, i) : r(i)) || i);
+  return a && i && re(t, s, i), i;
 };
 let g = class extends A(P) {
   constructor() {
     super(...arguments), this.count = 0, this.total = 0, this.applyLabel = "Review and apply";
   }
   render() {
-    return this.count === 0 ? c : l`
+    return this.count === 0 ? c : o`
       <div class="bar" role="region" aria-label="Fixes to apply">
         <span>
           <strong>${this.count} of ${this.total}</strong> fix${this.total === 1 ? "" : "es"} added
-          ${this.pages !== void 0 ? l`<span class="muted">across ${this.pages} page${this.pages === 1 ? "" : "s"}</span>` : c}
+          ${this.pages !== void 0 ? o`<span class="muted">across ${this.pages} page${this.pages === 1 ? "" : "s"}</span>` : c}
         </span>
         <span class="actions">
           <uui-button label="Clear all added fixes" look="outline" @click=${() => this.dispatchEvent(new CustomEvent("clear"))}>Clear</uui-button>
@@ -79,40 +79,40 @@ m([
 g = m([
   I("wordsmith-fix-bar")
 ], g);
-const ue = /^Skipped (grammar|spell) check for (.*) \((\d+)\)\/(.*?): (.*)$/s;
-function ce(e) {
-  const t = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new Map();
-  for (const s of e) {
-    const i = ue.exec(s);
+const ce = /^Skipped (grammar|spell) check for (.*) \((\d+)\)\/(.*?): (.*)$/s;
+function pe(e) {
+  const t = /* @__PURE__ */ new Map(), s = /* @__PURE__ */ new Map();
+  for (const a of e) {
+    const i = ce.exec(a);
     if (!i) {
-      const L = `other|${s}`;
-      t.has(L) || t.set(L, { kind: "other", message: s, targets: [], fieldCount: 0, pageCount: 0 });
+      const L = `other|${a}`;
+      t.has(L) || t.set(L, { kind: "other", message: a, targets: [], fieldCount: 0, pageCount: 0 });
       continue;
     }
-    const [, o, u, se, ie, N] = i, D = o === "grammar" ? "grammar" : "spelling", v = `${D}|${N}`, w = t.get(v) ?? { kind: D, message: N, targets: [], fieldCount: 0, pageCount: 0 };
-    w.targets.push({ page: u, field: ie }), w.fieldCount++, t.set(v, w);
-    const z = a.get(v) ?? /* @__PURE__ */ new Set();
-    z.add(`${u}|${se}`), a.set(v, z), w.pageCount = z.size;
+    const [, l, r, ae, ie, N] = i, D = l === "grammar" ? "grammar" : "spelling", v = `${D}|${N}`, w = t.get(v) ?? { kind: D, message: N, targets: [], fieldCount: 0, pageCount: 0 };
+    w.targets.push({ page: r, field: ie }), w.fieldCount++, t.set(v, w);
+    const z = s.get(v) ?? /* @__PURE__ */ new Set();
+    z.add(`${r}|${ae}`), s.set(v, z), w.pageCount = z.size;
   }
   return [...t.values()];
 }
-var pe = Object.defineProperty, he = Object.getOwnPropertyDescriptor, j = (e) => {
+var he = Object.defineProperty, de = Object.getOwnPropertyDescriptor, j = (e) => {
   throw TypeError(e);
-}, H = (e, t, a, s) => {
-  for (var i = s > 1 ? void 0 : s ? he(t, a) : t, o = e.length - 1, u; o >= 0; o--)
-    (u = e[o]) && (i = (s ? u(t, a, i) : u(i)) || i);
-  return s && i && pe(t, a, i), i;
-}, de = (e, t, a) => t.has(e) || j("Cannot " + a), ge = (e, t, a) => t.has(e) ? j("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, a), Y = (e, t, a) => (de(e, t, "access private method"), a), x, q, J;
+}, H = (e, t, s, a) => {
+  for (var i = a > 1 ? void 0 : a ? de(t, s) : t, l = e.length - 1, r; l >= 0; l--)
+    (r = e[l]) && (i = (a ? r(t, s, i) : r(i)) || i);
+  return a && i && he(t, s, i), i;
+}, ge = (e, t, s) => t.has(e) || j("Cannot " + s), fe = (e, t, s) => t.has(e) ? j("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), Y = (e, t, s) => (ge(e, t, "access private method"), s), x, q, J;
 function B(e, t) {
   return `${e} ${t}${e === 1 ? "" : "s"}`;
 }
 let $ = class extends A(P) {
   constructor() {
-    super(...arguments), ge(this, x), this.warnings = [];
+    super(...arguments), fe(this, x), this.warnings = [];
   }
   render() {
-    const e = ce(this.warnings);
-    return e.length === 0 ? c : l`<div class="warnings" role="status">${e.map((t) => Y(this, x, J).call(this, t))}</div>`;
+    const e = pe(this.warnings);
+    return e.length === 0 ? c : o`<div class="warnings" role="status">${e.map((t) => Y(this, x, J).call(this, t))}</div>`;
   }
 };
 x = /* @__PURE__ */ new WeakSet();
@@ -120,17 +120,17 @@ q = function(e) {
   return e.kind === "other" ? e.message : `${e.kind === "grammar" ? "Grammar check" : "Spell check"} skipped for ${B(e.fieldCount, "field")} on ${B(e.pageCount, "page")}`;
 };
 J = function(e) {
-  return l`
+  return o`
       <div class="warning">
         <uui-icon name="icon-alert"></uui-icon>
         <div class="body">
           <strong>${Y(this, x, q).call(this, e)}</strong>
-          ${e.kind === "other" ? c : l`<p class="reason">${e.message}</p>`}
-          ${e.targets.length > 0 ? l`
+          ${e.kind === "other" ? c : o`<p class="reason">${e.message}</p>`}
+          ${e.targets.length > 0 ? o`
                 <details>
                   <summary>Show ${e.targets.length === 1 ? "which field" : "which fields"}</summary>
                   <ul>
-                    ${e.targets.map((t) => l`<li>${t.page}: ${le(t.field)}</li>`)}
+                    ${e.targets.map((t) => o`<li>${t.page}: ${oe(t.field)}</li>`)}
                   </ul>
                 </details>
               ` : c}
@@ -205,53 +205,53 @@ function K(e) {
     return [];
   const t = /* @__PURE__ */ new Map();
   return e.pages.flatMap(
-    (a) => a.issues.map((s) => {
-      const i = `${a.pageId}|${s.propertyAlias}|${s.offset}|${s.originalText}`, o = t.get(i) ?? 0;
-      return t.set(i, o + 1), {
-        id: o === 0 ? i : `${i}#${o}`,
-        pageId: a.pageId,
-        pageName: a.pageName,
-        editPath: a.editPath,
-        issue: s
+    (s) => s.issues.map((a) => {
+      const i = `${s.pageId}|${a.propertyAlias}|${a.offset}|${a.originalText}`, l = t.get(i) ?? 0;
+      return t.set(i, l + 1), {
+        id: l === 0 ? i : `${i}#${l}`,
+        pageId: s.pageId,
+        pageName: s.pageName,
+        editPath: s.editPath,
+        issue: a
       };
     })
   );
 }
-function ke(e, t) {
-  const a = new Set(K(e).filter((i) => t.has(i.id)).map((i) => i.issue));
-  if (a.size === 0)
-    return e;
-  const s = e.pages.flatMap((i) => {
-    const o = i.issues.filter((u) => !a.has(u));
-    return o.length === 0 ? [] : [{ ...i, issues: o, issueCount: o.length }];
-  });
-  return { ...e, pages: s, totalIssues: Math.max(0, e.totalIssues - a.size) };
-}
 function Se(e, t) {
+  const s = new Set(K(e).filter((i) => t.has(i.id)).map((i) => i.issue));
+  if (s.size === 0)
+    return e;
+  const a = e.pages.flatMap((i) => {
+    const l = i.issues.filter((r) => !s.has(r));
+    return l.length === 0 ? [] : [{ ...i, issues: l, issueCount: l.length }];
+  });
+  return { ...e, pages: a, totalIssues: Math.max(0, e.totalIssues - s.size) };
+}
+function Ce(e, t) {
   if (t.size === 0)
     return e;
-  const a = /* @__PURE__ */ new Map();
-  for (const s of K(e))
-    t.has(s.id) && a.set(s.issue, { ...s.issue, occurrenceIndex: t.get(s.id) });
+  const s = /* @__PURE__ */ new Map();
+  for (const a of K(e))
+    t.has(a.id) && s.set(a.issue, { ...a.issue, occurrenceIndex: t.get(a.id) });
   return {
     ...e,
-    pages: e.pages.map((s) => ({ ...s, issues: s.issues.map((i) => a.get(i) ?? i) }))
+    pages: e.pages.map((a) => ({ ...a, issues: a.issues.map((i) => s.get(i) ?? i) }))
   };
 }
 function S(e, t) {
   return Math.max(1, Math.ceil(e / Math.max(1, t)));
 }
-function fe(e, t, a) {
-  const s = Math.max(1, a), i = Math.min(Math.max(1, t), S(e.length, s));
-  return e.slice((i - 1) * s, i * s);
+function be(e, t, s) {
+  const a = Math.max(1, s), i = Math.min(Math.max(1, t), S(e.length, a));
+  return e.slice((i - 1) * a, i * a);
 }
-var be = Object.defineProperty, me = Object.getOwnPropertyDescriptor, Q = (e) => {
+var me = Object.defineProperty, ve = Object.getOwnPropertyDescriptor, Q = (e) => {
   throw TypeError(e);
-}, d = (e, t, a, s) => {
-  for (var i = s > 1 ? void 0 : s ? me(t, a) : t, o = e.length - 1, u; o >= 0; o--)
-    (u = e[o]) && (i = (s ? u(t, a, i) : u(i)) || i);
-  return s && i && be(t, a, i), i;
-}, T = (e, t, a) => t.has(e) || Q("Cannot " + a), W = (e, t, a) => (T(e, t, "read from private field"), a ? a.call(e) : t.get(e)), k = (e, t, a) => t.has(e) ? Q("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, a), ve = (e, t, a, s) => (T(e, t, "write to private field"), t.set(e, a), a), r = (e, t, a) => (T(e, t, "access private method"), a), b, C, n, f, y, _, O, V, X, Z, ee, te, ae;
+}, d = (e, t, s, a) => {
+  for (var i = a > 1 ? void 0 : a ? ve(t, s) : t, l = e.length - 1, r; l >= 0; l--)
+    (r = e[l]) && (i = (a ? r(t, s, i) : r(i)) || i);
+  return a && i && me(t, s, i), i;
+}, T = (e, t, s) => t.has(e) || Q("Cannot " + s), W = (e, t, s) => (T(e, t, "read from private field"), s ? s.call(e) : t.get(e)), k = (e, t, s) => t.has(e) ? Q("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(e) : t.set(e, s), we = (e, t, s, a) => (T(e, t, "write to private field"), t.set(e, s), s), u = (e, t, s) => (T(e, t, "access private method"), s), b, C, n, f, y, _, O, V, X, Z, ee, te, se;
 function R(e) {
   return e.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 }
@@ -264,36 +264,40 @@ let p = class extends A(P) {
   willUpdate(e) {
     if (e.has("rows")) {
       const t = /* @__PURE__ */ new Map();
-      for (const a of this.rows.filter((s) => F(s.issue)))
-        t.set(a.pageId, [...t.get(a.pageId) ?? [], a]);
-      ve(this, b, t);
+      for (const s of this.rows.filter((a) => F(a.issue)))
+        t.set(s.pageId, [...t.get(s.pageId) ?? [], s]);
+      we(this, b, t);
     }
     (e.has("rows") || e.has("pageSize")) && (this._page = Math.min(this._page, S(this.rows.length, this.pageSize)));
   }
   render() {
     if (this.rows.length === 0)
-      return l`<p class="empty">No issues to show.</p>`;
-    const e = S(this.rows.length, this.pageSize), t = Math.min(this._page, e), a = (t - 1) * this.pageSize + 1, s = Math.min(t * this.pageSize, this.rows.length);
-    return l`
+      return o`<p class="empty">No issues to show.</p>`;
+    const e = S(this.rows.length, this.pageSize), t = Math.min(this._page, e), s = (t - 1) * this.pageSize + 1, a = Math.min(t * this.pageSize, this.rows.length), i = be(this.rows, t, this.pageSize);
+    return o`
       <uui-table aria-label="Spelling and grammar issues">
         <uui-table-head>
-          ${this.showPage ? l`<uui-table-head-cell>Page</uui-table-head-cell>` : c}
+          ${this.showPage ? o`<uui-table-head-cell>Page</uui-table-head-cell>` : c}
           <uui-table-head-cell>Field</uui-table-head-cell>
           <uui-table-head-cell>Type</uui-table-head-cell>
           <uui-table-head-cell>Source</uui-table-head-cell>
           <uui-table-head-cell>Flagged</uui-table-head-cell>
           <uui-table-head-cell>Suggestion</uui-table-head-cell>
           <uui-table-head-cell>Message</uui-table-head-cell>
-          ${this.canIgnore || this.showFixes ? r(this, n, ae).call(this) : c}
+          ${this.canIgnore || this.showFixes ? u(this, n, se).call(this) : c}
         </uui-table-head>
-        ${fe(this.rows, t, this.pageSize).map((i, o, u) => l`
-          ${this.showPage && (o === 0 || u[o - 1].pageId !== i.pageId) ? r(this, n, ee).call(this, i) : c}
-          ${r(this, n, te).call(this, i)}
-        `)}
+        ${le(
+      i,
+      (l) => l.id,
+      (l, r) => o`
+            ${this.showPage && (r === 0 || i[r - 1].pageId !== l.pageId) ? u(this, n, ee).call(this, l) : c}
+            ${u(this, n, te).call(this, l)}
+          `
+    )}
       </uui-table>
-      ${e > 1 ? l`
+      ${e > 1 ? o`
             <div class="pagination">
-              <span class="muted">Showing ${a}-${s} of ${this.rows.length} issues</span>
+              <span class="muted">Showing ${s}-${a} of ${this.rows.length} issues</span>
               <uui-pagination .total=${e} .current=${t} @change=${W(this, C)}></uui-pagination>
             </div>
           ` : c}
@@ -307,53 +311,53 @@ f = function(e, t) {
   this.dispatchEvent(new CustomEvent(e, { detail: t, bubbles: !0, composed: !0 }));
 };
 y = function(e) {
-  const t = U(e.issue), a = this.fixes.get(e.id) ?? this._choices.get(e.id);
-  return a && t.includes(a) ? a : t[0];
+  const t = U(e.issue), s = this.fixes.get(e.id) ?? this._choices.get(e.id);
+  return s && t.includes(s) ? s : t[0];
 };
 _ = function(e) {
-  return e.filter((t) => F(t.issue) && !this.fixes.has(t.id)).map((t) => ({ row: t, suggestion: r(this, n, y).call(this, t) }));
+  return e.filter((t) => F(t.issue) && !this.fixes.has(t.id)).map((t) => ({ row: t, suggestion: u(this, n, y).call(this, t) }));
 };
 O = function(e) {
-  const t = r(this, n, _).call(this, e);
-  t.length > 0 && r(this, n, f).call(this, "add-fixes", t);
+  const t = u(this, n, _).call(this, e);
+  t.length > 0 && u(this, n, f).call(this, "add-fixes", t);
 };
 V = function(e, t) {
-  this._choices = new Map(this._choices).set(e.id, t), this.fixes.has(e.id) && r(this, n, f).call(this, "add-fix", { row: e, suggestion: t });
+  this._choices = new Map(this._choices).set(e.id, t), this.fixes.has(e.id) && u(this, n, f).call(this, "add-fix", { row: e, suggestion: t });
 };
 X = function(e) {
   const t = U(e.issue);
   if (this.showFixes && t.length > 1) {
-    const a = r(this, n, y).call(this, e);
-    return l`<uui-select
+    const s = u(this, n, y).call(this, e);
+    return o`<uui-select
         label=${`Suggestion for ${e.issue.originalText}`}
-        .options=${t.map((s) => ({ name: s, value: s, selected: s === a }))}
-        @change=${(s) => r(this, n, V).call(this, e, s.target.value)}
+        .options=${t.map((a) => ({ name: a, value: a, selected: a === s }))}
+        @change=${(a) => u(this, n, V).call(this, e, a.target.value)}
       ></uui-select>`;
   }
-  return t[0] ? l`<span class="suggested">${t[0]}</span>` : l`<span class="muted">-</span>`;
+  return t[0] ? o`<span class="suggested">${t[0]}</span>` : o`<span class="muted">-</span>`;
 };
 Z = function(e) {
-  const { issue: t } = e, a = this.fixes.has(e.id);
-  return l`
+  const { issue: t } = e, s = this.fixes.has(e.id);
+  return o`
       <uui-table-cell class="actions">
-        ${this.showFixes && F(t) ? a ? l`<uui-button
+        ${this.showFixes && F(t) ? s ? o`<uui-button
                 compact
                 look="primary"
                 color="positive"
                 label=${`Remove the fix for ${t.originalText}`}
-                @click=${() => r(this, n, f).call(this, "remove-fix", e.id)}
-              ><uui-icon name="icon-check"></uui-icon> Added</uui-button>` : l`<uui-button
+                @click=${() => u(this, n, f).call(this, "remove-fix", e.id)}
+              ><uui-icon name="icon-check"></uui-icon> Added</uui-button>` : o`<uui-button
                 compact
                 look="outline"
                 color="positive"
                 label=${`Add the fix for ${t.originalText}`}
-                @click=${() => r(this, n, f).call(this, "add-fix", { row: e, suggestion: r(this, n, y).call(this, e) })}
+                @click=${() => u(this, n, f).call(this, "add-fix", { row: e, suggestion: u(this, n, y).call(this, e) })}
               >Add fix</uui-button>` : c}
-        ${this.canIgnore && oe(t) ? l`<uui-button
+        ${this.canIgnore && ne(t) ? o`<uui-button
               compact
               look="outline"
               label=${`Ignore the word ${t.originalText} everywhere`}
-              @click=${() => r(this, n, f).call(this, "ignore-word", t.originalText)}
+              @click=${() => u(this, n, f).call(this, "ignore-word", t.originalText)}
             >Ignore word</uui-button>` : c}
       </uui-table-cell>
     `;
@@ -362,8 +366,8 @@ ee = function(e) {
   const t = W(this, b).get(e.pageId) ?? [];
   if (!this.showFixes || t.length < 2)
     return c;
-  const a = r(this, n, _).call(this, t).length;
-  return l`
+  const s = u(this, n, _).call(this, t).length;
+  return o`
       <uui-table-row class="page-group">
         <uui-table-cell><a href=${e.editPath}>${e.pageName}</a></uui-table-cell>
         <uui-table-cell></uui-table-cell>
@@ -378,39 +382,39 @@ ee = function(e) {
             look="outline"
             color="positive"
             label=${`Add all the fixes on ${e.pageName}`}
-            ?disabled=${a === 0}
-            @click=${() => r(this, n, O).call(this, t)}
-          >${a === 0 ? "All added" : `Add all ${a}`}</uui-button>
+            ?disabled=${s === 0}
+            @click=${() => u(this, n, O).call(this, t)}
+          >${s === 0 ? "All added" : `Add all ${s}`}</uui-button>
         </uui-table-cell>
       </uui-table-row>
     `;
 };
 te = function(e) {
   const { issue: t } = e;
-  return l`
+  return o`
       <uui-table-row>
-        ${this.showPage ? l`<uui-table-cell><a href=${e.editPath}>${e.pageName}</a></uui-table-cell>` : c}
+        ${this.showPage ? o`<uui-table-cell><a href=${e.editPath}>${e.pageName}</a></uui-table-cell>` : c}
         <uui-table-cell class="field">${t.propertyAlias}</uui-table-cell>
         <uui-table-cell><span class="pill pill--${R(t.issueType)}">${t.issueType}</span></uui-table-cell>
         <uui-table-cell><span class="pill pill--source-${R(t.source)}">${t.source}</span></uui-table-cell>
-        <uui-table-cell>${t.originalText ? l`<span class="flagged">${t.originalText}</span>` : c}</uui-table-cell>
-        <uui-table-cell>${r(this, n, X).call(this, e)}</uui-table-cell>
+        <uui-table-cell>${t.originalText ? o`<span class="flagged">${t.originalText}</span>` : c}</uui-table-cell>
+        <uui-table-cell>${u(this, n, X).call(this, e)}</uui-table-cell>
         <uui-table-cell class="message">${t.message}</uui-table-cell>
-        ${this.canIgnore || this.showFixes ? r(this, n, Z).call(this, e) : c}
+        ${this.canIgnore || this.showFixes ? u(this, n, Z).call(this, e) : c}
       </uui-table-row>
     `;
 };
-ae = function() {
-  const e = this.showFixes ? r(this, n, _).call(this, this.rows).length : 0;
-  return l`
+se = function() {
+  const e = this.showFixes ? u(this, n, _).call(this, this.rows).length : 0;
+  return o`
       <uui-table-head-cell class="actions">
-        ${this.showFixes && W(this, b).size > 0 ? l`<uui-button
+        ${this.showFixes && W(this, b).size > 0 ? o`<uui-button
               compact
               look="outline"
               color="positive"
               label="Add all the fixes in this report"
               ?disabled=${e === 0}
-              @click=${() => r(this, n, O).call(this, this.rows)}
+              @click=${() => u(this, n, O).call(this, this.rows)}
             >${e === 0 ? "All added" : `Add all ${e}`}</uui-button>` : c}
       </uui-table-head-cell>
     `;
@@ -518,10 +522,10 @@ p = d([
   I("wordsmith-issues-table")
 ], p);
 export {
-  fe as a,
-  Se as b,
+  be as a,
+  Ce as b,
   K as f,
   S as p,
-  ke as w
+  Se as w
 };
-//# sourceMappingURL=issues-table.element-DKmMZxSp.js.map
+//# sourceMappingURL=issues-table.element-CbpTYaSH.js.map

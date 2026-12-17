@@ -4,7 +4,7 @@ import { UmbModalToken as K, umbOpenModal as Q } from "@umbraco-cms/backoffice/m
 import { UMB_NOTIFICATION_CONTEXT as ss } from "@umbraco-cms/backoffice/notification";
 import { g as C, e as ts, l as es, a as is, s as as } from "./grammar-checker.client-B9mBlS1S.js";
 import { g as rs, a as os } from "./ignored-words.client-BLRJJaxB.js";
-import { p as ns, a as ls, f as cs, w as hs, b as us } from "./issues-table.element-DKmMZxSp.js";
+import { p as ns, a as ls, f as cs, w as hs, b as us } from "./issues-table.element-CbpTYaSH.js";
 import { s as ds, i as L, r as ps, t as S, a as gs } from "./fix-basket-DBfkszst.js";
 import { w as fs } from "./scan-result.utils-COXQOHlq.js";
 import { w as _s } from "./wordsmith-styles-DOm0LlAo.js";
@@ -460,4 +460,4 @@ export {
   l as WordsmithDashboardElement,
   As as default
 };
-//# sourceMappingURL=dashboard.element-BYw5ANn4.js.map
+//# sourceMappingURL=dashboard.element-DNIy22Ss.js.map
