@@ -78,7 +78,7 @@ const c = [
     name: "Wordsmith Scan View",
     alias: "Wordsmith.WorkspaceView.Scan",
     type: "workspaceView",
-    element: () => import("./dashboard.element-BYw5ANn4.js"),
+    element: () => import("./dashboard.element-Cjc0DkD0.js"),
     weight: 100,
     meta: {
       label: "Scan",
@@ -101,7 +101,7 @@ const c = [
     name: "Wordsmith Settings View",
     alias: "Wordsmith.WorkspaceView.Settings",
     type: "workspaceView",
-    element: () => import("./settings-dashboard.element-B3bM-qqq.js"),
+    element: () => import("./settings-dashboard.element-PWBtOLf8.js"),
     weight: 100,
     meta: {
       label: "Settings",
@@ -115,7 +115,7 @@ const c = [
     name: "Wordsmith Landing Dashboard",
     alias: "Wordsmith.Dashboard",
     type: "dashboard",
-    element: () => import("./landing.element-xD99KZZL.js"),
+    element: () => import("./landing.element-DrR_Lp0S.js"),
     weight: 10,
     meta: {
       label: "Wordsmith",
@@ -142,7 +142,7 @@ const c = [
     type: "workspaceView",
     name: "Wordsmith Workspace View",
     alias: "Wordsmith.WorkspaceView.NodeScan",
-    element: () => import("./grammar-checker-workspace-view.element-B04m-4Yr.js"),
+    element: () => import("./grammar-checker-workspace-view.element-4g4IsWSp.js"),
     weight: 50,
     meta: {
       label: "Grammar",

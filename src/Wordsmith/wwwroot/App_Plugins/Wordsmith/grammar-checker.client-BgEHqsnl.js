@@ -78,12 +78,12 @@ async function T() {
   return await t.json();
 }
 export {
-  f as a,
-  T as b,
+  l as a,
+  f as b,
   u as c,
   E as e,
-  l as g,
+  T as g,
   g as l,
   d as s
 };
-//# sourceMappingURL=grammar-checker.client-B9mBlS1S.js.map
+//# sourceMappingURL=grammar-checker.client-BgEHqsnl.js.map

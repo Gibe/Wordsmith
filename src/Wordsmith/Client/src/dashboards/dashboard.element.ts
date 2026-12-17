@@ -16,6 +16,7 @@ import type {
 } from "../services/grammar-checker.types.js";
 import {
   exportReport,
+  getGrammarStatus,
   getReport,
   getScanProgress,
   listReports,
@@ -28,6 +29,7 @@ import type { AddFixDetail } from "../components/issues-table.element.js";
 import { isFixable, refreshChoices, suggestionsFor, summariseChoices, toFixChoice, type FixChoice } from "../services/fix-basket.js";
 import { flattenIssues, pageCount, pageSlice, withOccurrenceIndexes, withoutIssues, type IssueRow } from "../services/issue-rows.js";
 import { describeScanProgress, newScanId } from "../services/scan-progress.js";
+import { wordsmithSectionPath } from "../services/section-path.js";
 import { withoutIgnoredWord } from "../services/scan-result.utils.js";
 import "../components/issues-table.element.js";
 import { wordsmithStyles } from "../components/wordsmith-styles.js";
@@ -76,6 +78,10 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
   @state()
   private _canIgnoreWords = false;
 
+  // Unknown until the status arrives, and stays unknown if it can't be fetched, so the note only shows when we're sure.
+  @state()
+  private _grammarConfigured?: boolean;
+
   // The fixes the user has added, keyed by results-table row id.
   @state()
   private _fixes: ReadonlyMap<string, FixChoice> = new Map();
@@ -93,6 +99,10 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
   override connectedCallback(): void {
     super.connectedCallback();
     void this.#loadHistory(true);
+
+    getGrammarStatus()
+      .then((status) => (this._grammarConfigured = status.configured))
+      .catch(() => undefined);
 
     // Non-fatal: without this the "Ignore word" buttons just stay hidden.
     getIgnoredWords()
@@ -529,6 +539,9 @@ export class WordsmithDashboardElement extends UmbElementMixin(LitElement) {
             @click=${() => this.#onClickExport(this._result?.reportId)}
           >Export report</uui-button>
         </div>
+        ${this._grammarConfigured === false
+          ? html`<p class="status-message">Grammar and style checking is off, so scans check spelling only. <a href=${`${wordsmithSectionPath(location.pathname)}/workspace/wordsmith-settings`}>Settings</a> shows how to turn it on.</p>`
+          : nothing}
         ${this._isLoading ? this.#renderScanProgress() : nothing}
         ${this._error ? html`<p class="error-message">${this._error}</p>` : nothing}
         ${this.#renderSummary()}

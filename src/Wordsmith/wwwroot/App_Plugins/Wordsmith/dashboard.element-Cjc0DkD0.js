@@ -1,23 +1,24 @@
-import { LitElement as G, nothing as u, html as n, css as q, state as d, customElement as Z } from "@umbraco-cms/backoffice/external/lit";
+import { LitElement as Y, nothing as u, html as n, css as q, state as d, customElement as Z } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin as J } from "@umbraco-cms/backoffice/element-api";
 import { UmbModalToken as K, umbOpenModal as Q } from "@umbraco-cms/backoffice/modal";
 import { UMB_NOTIFICATION_CONTEXT as ss } from "@umbraco-cms/backoffice/notification";
-import { g as C, e as ts, l as es, a as is, s as as } from "./grammar-checker.client-B9mBlS1S.js";
-import { g as rs, a as os } from "./ignored-words.client-BLRJJaxB.js";
-import { p as ns, a as ls, f as cs, w as hs, b as us } from "./issues-table.element-DKmMZxSp.js";
-import { s as ds, i as L, r as ps, t as S, a as gs } from "./fix-basket-DBfkszst.js";
-import { w as fs } from "./scan-result.utils-COXQOHlq.js";
-import { w as _s } from "./wordsmith-styles-DOm0LlAo.js";
-const ms = 5;
-function ys(s, t = 0) {
-  const e = t >= ms ? ` (${t}s)` : "";
+import { g as ts, a as R, e as es, l as is, b as as, s as rs } from "./grammar-checker.client-BgEHqsnl.js";
+import { g as os, a as ns } from "./ignored-words.client-BLRJJaxB.js";
+import { p as ls, a as cs, f as hs, w as us, b as ds } from "./issues-table.element-CbpTYaSH.js";
+import { s as ps, i as L, r as gs, t as S, a as fs } from "./fix-basket-DBfkszst.js";
+import { w as _s } from "./section-path-D_QScgVu.js";
+import { w as ms } from "./scan-result.utils-COXQOHlq.js";
+import { w as ys } from "./wordsmith-styles-DOm0LlAo.js";
+const bs = 5;
+function ws(s, t = 0) {
+  const e = t >= bs ? ` (${t}s)` : "";
   if (s?.state === "running" && s.total > 0) {
     const { completed: i, total: a } = s, p = Math.min(100, Math.round(i / a * 100));
     return i >= a ? { message: `Checked all ${a} text field${a === 1 ? "" : "s"} - saving the report...${e}`, percent: 100 } : { message: `Checking ${i} of ${a} text field${a === 1 ? "" : "s"}...${e}`, percent: p };
   }
   return s?.state === "complete" ? { message: `Saving the report...${e}`, percent: 100 } : { message: `Scanning content and saving report...${e}` };
 }
-function bs() {
+function $s() {
   if (typeof crypto < "u" && typeof crypto.randomUUID == "function")
     return crypto.randomUUID();
   const s = new Uint8Array(16);
@@ -25,25 +26,25 @@ function bs() {
   const t = Array.from(s, (e) => e.toString(16).padStart(2, "0")).join("");
   return `${t.slice(0, 8)}-${t.slice(8, 12)}-${t.slice(12, 16)}-${t.slice(16, 20)}-${t.slice(20)}`;
 }
-const $s = "Wordsmith.Modal.ApplyFixes", ws = new K(
-  $s,
+const vs = "Wordsmith.Modal.ApplyFixes", xs = new K(
+  vs,
   { modal: { type: "sidebar", size: "large" } }
 );
-var vs = Object.defineProperty, xs = Object.getOwnPropertyDescriptor, A = (s) => {
+var Is = Object.defineProperty, Ss = Object.getOwnPropertyDescriptor, A = (s) => {
   throw TypeError(s);
 }, h = (s, t, e, i) => {
-  for (var a = i > 1 ? void 0 : i ? xs(t, e) : t, p = s.length - 1, c; p >= 0; p--)
+  for (var a = i > 1 ? void 0 : i ? Ss(t, e) : t, p = s.length - 1, c; p >= 0; p--)
     (c = s[p]) && (a = (i ? c(t, e, a) : c(a)) || a);
-  return i && a && vs(t, e, a), a;
-}, T = (s, t, e) => t.has(s) || A("Cannot " + e), _ = (s, t, e) => (T(s, t, "read from private field"), e ? e.call(s) : t.get(s)), f = (s, t, e) => t.has(s) ? A("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(s) : t.set(s, e), o = (s, t, e) => (T(s, t, "access private method"), e), r, b, $, E, w, v, x, k, y, W, H, D, P, I, U, F, M, z, N, V, O, R, B, j, X, Y;
+  return i && a && Is(t, e, a), a;
+}, T = (s, t, e) => t.has(s) || A("Cannot " + e), _ = (s, t, e) => (T(s, t, "read from private field"), e ? e.call(s) : t.get(s)), f = (s, t, e) => t.has(s) ? A("Cannot add the same private member more than once") : t instanceof WeakSet ? t.add(s) : t.set(s, e), o = (s, t, e) => (T(s, t, "access private method"), e), r, b, w, k, $, v, x, E, y, W, H, D, P, I, U, F, C, z, N, V, M, O, B, G, j, X;
 const m = 10;
-let l = class extends J(G) {
+let l = class extends J(Y) {
   constructor() {
-    super(...arguments), f(this, r), this._rows = [], this._history = [], this._isLoading = !1, this._scanElapsedSeconds = 0, this._isHistoryLoading = !1, this._isExporting = !1, this._canIgnoreWords = !1, this._fixes = /* @__PURE__ */ new Map(), this._resultsOpen = !0, this._historyOpen = !1, this._historyPage = 1, f(this, w, (s) => o(this, r, x).call(this, s, !1)), f(this, v, (s) => o(this, r, x).call(this, s, !0)), f(this, k, async (s, t) => {
+    super(...arguments), f(this, r), this._rows = [], this._history = [], this._isLoading = !1, this._scanElapsedSeconds = 0, this._isHistoryLoading = !1, this._isExporting = !1, this._canIgnoreWords = !1, this._fixes = /* @__PURE__ */ new Map(), this._resultsOpen = !0, this._historyOpen = !1, this._historyPage = 1, f(this, $, (s) => o(this, r, x).call(this, s, !1)), f(this, v, (s) => o(this, r, x).call(this, s, !0)), f(this, E, async (s, t) => {
       const e = s.currentTarget;
       e.state = "waiting", this._error = void 0;
       try {
-        o(this, r, $).call(this, await C(t)), e.state = void 0, await this.updateComplete, this.shadowRoot?.getElementById("site-scan")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        o(this, r, w).call(this, await R(t)), e.state = void 0, await this.updateComplete, this.shadowRoot?.getElementById("site-scan")?.scrollIntoView({ behavior: "smooth", block: "start" });
       } catch (i) {
         this._error = i instanceof Error ? i.message : "The report could not be opened.", e.state = "failed";
       }
@@ -51,7 +52,7 @@ let l = class extends J(G) {
       if (s) {
         this._error = void 0, this._isExporting = !0;
         try {
-          const { blob: t, fileName: e } = await ts(s), i = URL.createObjectURL(t), a = document.createElement("a");
+          const { blob: t, fileName: e } = await es(s), i = URL.createObjectURL(t), a = document.createElement("a");
           a.href = i, a.download = e, a.click(), URL.revokeObjectURL(i);
         } catch (t) {
           this._error = t instanceof Error ? t.message : "The report export failed.";
@@ -62,7 +63,8 @@ let l = class extends J(G) {
     });
   }
   connectedCallback() {
-    super.connectedCallback(), o(this, r, E).call(this, !0), rs().then((s) => this._canIgnoreWords = s.canManage).catch(() => {
+    super.connectedCallback(), o(this, r, k).call(this, !0), ts().then((s) => this._grammarConfigured = s.configured).catch(() => {
+    }), os().then((s) => this._canIgnoreWords = s.canManage).catch(() => {
     });
   }
   render() {
@@ -76,7 +78,7 @@ let l = class extends J(G) {
             look="primary"
             state=${this._isLoading ? "waiting" : void 0}
             ?disabled=${this._isLoading}
-            @click=${_(this, w)}
+            @click=${_(this, $)}
           >Scan Site</uui-button>
           <uui-button
             label="Scan only pages changed since the last scan"
@@ -92,6 +94,7 @@ let l = class extends J(G) {
             @click=${() => _(this, y).call(this, this._result?.reportId)}
           >Export report</uui-button>
         </div>
+        ${this._grammarConfigured === !1 ? n`<p class="status-message">Grammar and style checking is off, so scans check spelling only. <a href=${`${_s(location.pathname)}/workspace/wordsmith-settings`}>Settings</a> shows how to turn it on.</p>` : u}
         ${this._isLoading ? o(this, r, z).call(this) : u}
         ${this._error ? n`<p class="error-message">${this._error}</p>` : u}
         ${o(this, r, N).call(this)}
@@ -99,40 +102,40 @@ let l = class extends J(G) {
 
       ${o(this, r, V).call(this)}
       ${o(this, r, B).call(this)}
-      ${o(this, r, j).call(this)}
-      ${o(this, r, Y).call(this)}
+      ${o(this, r, G).call(this)}
+      ${o(this, r, X).call(this)}
     `;
   }
 };
 r = /* @__PURE__ */ new WeakSet();
 b = function(s) {
-  this._result = s, this._rows = cs(s), this._fixes = ps(this._rows, this._fixes);
+  this._result = s, this._rows = hs(s), this._fixes = gs(this._rows, this._fixes);
 };
-$ = function(s) {
+w = function(s) {
   this._fixes = /* @__PURE__ */ new Map(), o(this, r, b).call(this, s);
 };
-E = async function(s) {
+k = async function(s) {
   this._isHistoryLoading = !0, this._historyError = void 0;
   try {
-    this._history = await es(), this._historyPage = 1, s && this._history.length > 0 && o(this, r, $).call(this, await C(this._history[0].reportId));
+    this._history = await is(), this._historyPage = 1, s && this._history.length > 0 && o(this, r, w).call(this, await R(this._history[0].reportId));
   } catch (t) {
     this._historyError = t instanceof Error ? t.message : "The report history failed to load.";
   } finally {
     this._isHistoryLoading = !1;
   }
 };
-w = /* @__PURE__ */ new WeakMap();
+$ = /* @__PURE__ */ new WeakMap();
 v = /* @__PURE__ */ new WeakMap();
 x = async function(s, t) {
   const e = s.currentTarget;
   e.state = "waiting", this._isLoading = !0, this._error = void 0, this._scanProgress = void 0, this._scanElapsedSeconds = 0;
-  const i = bs(), a = Date.now();
+  const i = $s(), a = Date.now();
   let p = !1;
   const c = setInterval(async () => {
     if (this._scanElapsedSeconds = Math.round((Date.now() - a) / 1e3), !p) {
       p = !0;
       try {
-        this._scanProgress = await is(i);
+        this._scanProgress = await as(i);
       } catch {
       } finally {
         p = !1;
@@ -140,19 +143,19 @@ x = async function(s, t) {
     }
   }, 1e3);
   try {
-    o(this, r, $).call(this, await as(i, t)), await o(this, r, E).call(this, !1), e.state = "success";
+    o(this, r, w).call(this, await rs(i, t)), await o(this, r, k).call(this, !1), e.state = "success";
   } catch (g) {
     this._error = g instanceof Error ? g.message : "The scan failed.", e.state = "failed";
   } finally {
     clearInterval(c), this._isLoading = !1;
   }
 };
-k = /* @__PURE__ */ new WeakMap();
+E = /* @__PURE__ */ new WeakMap();
 y = /* @__PURE__ */ new WeakMap();
 W = async function(s) {
   this._error = void 0;
   try {
-    await os(s), this._result && o(this, r, b).call(this, fs(this._result, s));
+    await ns(s), this._result && o(this, r, b).call(this, ms(this._result, s));
   } catch (t) {
     this._error = t instanceof Error ? t.message : "The word could not be ignored.";
   }
@@ -177,10 +180,10 @@ U = async function() {
   const s = [...this._fixes.values()];
   if (s.length === 0)
     return;
-  const t = new Set(s.map((c) => c.pageId)), e = this._rows.filter((c) => t.has(c.pageId) && L(c.issue) && !this._fixes.has(c.id)).map((c) => S(c, gs(c.issue)[0]));
+  const t = new Set(s.map((c) => c.pageId)), e = this._rows.filter((c) => t.has(c.pageId) && L(c.issue) && !this._fixes.has(c.id)).map((c) => S(c, fs(c.issue)[0]));
   let i;
   try {
-    i = await Q(this, ws, { data: { fixes: s, others: e } });
+    i = await Q(this, xs, { data: { fixes: s, others: e } });
   } catch {
     return;
   }
@@ -190,7 +193,7 @@ U = async function() {
     o(this, r, P).call(this, c);
   if (i.appliedIds.length > 0 && this._result) {
     const c = new Map(i.rebased.map((g) => [g.id, g.occurrenceIndex]));
-    o(this, r, b).call(this, hs(us(this._result, c), new Set(i.appliedIds)));
+    o(this, r, b).call(this, us(ds(this._result, c), new Set(i.appliedIds)));
   }
   const a = `${i.appliedIds.length} fix${i.appliedIds.length === 1 ? "" : "es"}`, p = `${i.savedPages} page${i.savedPages === 1 ? "" : "s"}`;
   i.failedPages.length > 0 ? o(this, r, I).call(this, "warning", `Applied ${a} to ${p}, but ${i.failedPages.length} page${i.failedPages.length === 1 ? "" : "s"} could not be updated.`) : i.appliedIds.length > 0 && o(this, r, I).call(this, "positive", `Applied ${a} to ${p}${i.publishedPages > 0 ? ` and published ${i.publishedPages}` : ""}. Run a new scan to refresh the report.`);
@@ -198,14 +201,14 @@ U = async function() {
 F = function() {
   return !!(this._result?.reportId && this._history[0]?.reportId === this._result.reportId);
 };
-M = function(s) {
+C = function(s) {
   return new Intl.DateTimeFormat(void 0, {
     dateStyle: "medium",
     timeStyle: "short"
   }).format(new Date(s));
 };
 z = function() {
-  const { message: s, percent: t } = ys(this._scanProgress, this._scanElapsedSeconds);
+  const { message: s, percent: t } = ws(this._scanProgress, this._scanElapsedSeconds);
   return n`
       <div class="scan-progress" role="status" aria-live="polite">
         <p class="status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>${s}</span></p>
@@ -217,7 +220,7 @@ N = function() {
   return this._result ? n`
       <div class="report-meta">
         <span>${o(this, r, F).call(this) ? "Viewing latest saved report" : "Viewing historical report"}</span>
-        ${this._result.createdAt ? n`<span>Scanned ${o(this, r, M).call(this, this._result.createdAt)}</span>` : u}
+        ${this._result.createdAt ? n`<span>Scanned ${o(this, r, C).call(this, this._result.createdAt)}</span>` : u}
         ${typeof this._result.nodesRechecked == "number" ? n`<span>Rechecked ${this._result.nodesRechecked} of ${this._result.totalNodesScanned} pages (those edited since the report before it); the rest are carried over.</span>` : u}
       </div>
       <div class="summary-grid">
@@ -243,11 +246,11 @@ N = function() {
 V = function() {
   return this._result?.warnings.length ? n`<wordsmith-warnings .warnings=${this._result.warnings}></wordsmith-warnings>` : u;
 };
-O = function(s, t) {
+M = function(s, t) {
   const e = s.currentTarget;
   s.composedPath().some((a) => a instanceof HTMLElement && a.id === "header" && a.getRootNode() === e.shadowRoot) && t();
 };
-R = function(s, t) {
+O = function(s, t) {
   return n`<uui-button
       slot="header-actions"
       compact
@@ -259,9 +262,9 @@ R = function(s, t) {
 B = function() {
   const s = this._result?.pages.length ?? 0;
   return n`
-      <uui-box id="results" headline="Results" class="flush collapsible" @click=${(t) => o(this, r, O).call(this, t, () => this._resultsOpen = !this._resultsOpen)}>
+      <uui-box id="results" headline="Results" class="flush collapsible" @click=${(t) => o(this, r, M).call(this, t, () => this._resultsOpen = !this._resultsOpen)}>
         ${this._result ? n`<div slot="header">${this._rows.length} issue${this._rows.length === 1 ? "" : "s"} across ${s} page${s === 1 ? "" : "s"}</div>` : u}
-        ${o(this, r, R).call(this, this._resultsOpen, "results")}
+        ${o(this, r, O).call(this, this._resultsOpen, "results")}
         ${this._resultsOpen ? this._result ? this._rows.length === 0 ? n`<p class="note">No spelling or grammar issues found in this report.</p>` : n`<wordsmith-issues-table
                 show-page
                 show-fixes
@@ -276,17 +279,17 @@ B = function() {
       </uui-box>
     `;
 };
-j = function() {
-  const s = ns(this._history.length, m), t = Math.min(this._historyPage, s), e = (t - 1) * m + 1, i = Math.min(t * m, this._history.length);
+G = function() {
+  const s = ls(this._history.length, m), t = Math.min(this._historyPage, s), e = (t - 1) * m + 1, i = Math.min(t * m, this._history.length);
   return n`
-      <uui-box id="history" headline="Report history" class="flush collapsible" @click=${(a) => o(this, r, O).call(this, a, () => this._historyOpen = !this._historyOpen)}>
+      <uui-box id="history" headline="Report history" class="flush collapsible" @click=${(a) => o(this, r, M).call(this, a, () => this._historyOpen = !this._historyOpen)}>
         ${this._history.length > 0 ? n`<div slot="header">${this._history.length} saved report${this._history.length === 1 ? "" : "s"}</div>` : u}
-        ${o(this, r, R).call(this, this._historyOpen, "report history")}
-        ${this._historyOpen ? o(this, r, X).call(this, t, s, e, i) : u}
+        ${o(this, r, O).call(this, this._historyOpen, "report history")}
+        ${this._historyOpen ? o(this, r, j).call(this, t, s, e, i) : u}
       </uui-box>
     `;
 };
-X = function(s, t, e, i) {
+j = function(s, t, e, i) {
   return n`
       ${this._isHistoryLoading ? n`<p class="note status-message loading-message"><span class="loading-icon"><uui-loader-circle></uui-loader-circle></span><span>Loading saved reports...</span></p>` : u}
       ${this._historyError ? n`<p class="note error-message">${this._historyError}</p>` : u}
@@ -298,18 +301,18 @@ X = function(s, t, e, i) {
                 <uui-table-head-cell>Pages</uui-table-head-cell>
                 <uui-table-head-cell></uui-table-head-cell>
               </uui-table-head>
-              ${ls(this._history, s, m).map(
+              ${cs(this._history, s, m).map(
     (a) => n`
                   <uui-table-row class=${this._result?.reportId === a.reportId ? "active" : ""}>
                     <uui-table-cell>
-                      <strong>${o(this, r, M).call(this, a.createdAt)}</strong>
+                      <strong>${o(this, r, C).call(this, a.createdAt)}</strong>
                       ${this._result?.reportId === a.reportId ? n`<uui-tag look="secondary" compact>Viewing</uui-tag>` : u}
                     </uui-table-cell>
                     <uui-table-cell>${a.totalIssues}</uui-table-cell>
                     <uui-table-cell>${a.pageCount}</uui-table-cell>
                     <uui-table-cell>
                       <div class="actions">
-                        <uui-button compact label="View report" look="secondary" @click=${(p) => _(this, k).call(this, p, a.reportId)}>View</uui-button>
+                        <uui-button compact label="View report" look="secondary" @click=${(p) => _(this, E).call(this, p, a.reportId)}>View</uui-button>
                         <uui-button compact label="Export report" look="outline" @click=${() => _(this, y).call(this, a.reportId)}>Export</uui-button>
                       </div>
                     </uui-table-cell>
@@ -326,10 +329,10 @@ X = function(s, t, e, i) {
           `}
     `;
 };
-Y = function() {
+X = function() {
   if (this._fixes.size === 0)
     return u;
-  const { fixes: s, pages: t } = ds([...this._fixes.values()]);
+  const { fixes: s, pages: t } = ps([...this._fixes.values()]);
   return n`
       <wordsmith-fix-bar
         .count=${s}
@@ -341,7 +344,7 @@ Y = function() {
     `;
 };
 l.styles = [
-  _s,
+  ys,
   q`
       :host {
         display: block;
@@ -442,6 +445,9 @@ h([
 ], l.prototype, "_canIgnoreWords", 2);
 h([
   d()
+], l.prototype, "_grammarConfigured", 2);
+h([
+  d()
 ], l.prototype, "_fixes", 2);
 h([
   d()
@@ -455,9 +461,9 @@ h([
 l = h([
   Z("wordsmith-dashboard")
 ], l);
-const As = l;
+const Hs = l;
 export {
   l as WordsmithDashboardElement,
-  As as default
+  Hs as default
 };
-//# sourceMappingURL=dashboard.element-BYw5ANn4.js.map
+//# sourceMappingURL=dashboard.element-Cjc0DkD0.js.map

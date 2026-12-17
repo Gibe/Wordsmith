@@ -28,6 +28,7 @@ public class ContentScanService : IContentScanService
     private readonly ISpellCheckService _spellCheckService;
     private readonly IIgnoredWordStore _ignoredWordStore;
     private readonly IGrammarCheckClient _grammarCheckClient;
+    private readonly IGrammarAvailability _grammarAvailability;
     private readonly IGrammarScanRateLimiter _rateLimiter;
     private readonly IOptions<GrammarOptions> _options;
     private readonly IPublishedUrlProvider _publishedUrlProvider;
@@ -39,6 +40,7 @@ public class ContentScanService : IContentScanService
         ISpellCheckService spellCheckService,
         IIgnoredWordStore ignoredWordStore,
         IGrammarCheckClient grammarCheckClient,
+        IGrammarAvailability grammarAvailability,
         IGrammarScanRateLimiter rateLimiter,
         IOptions<GrammarOptions> options,
         IPublishedUrlProvider publishedUrlProvider,
@@ -49,6 +51,7 @@ public class ContentScanService : IContentScanService
         _spellCheckService = spellCheckService;
         _ignoredWordStore = ignoredWordStore;
         _grammarCheckClient = grammarCheckClient;
+        _grammarAvailability = grammarAvailability;
         _rateLimiter = rateLimiter;
         _options = options;
         _publishedUrlProvider = publishedUrlProvider;
@@ -198,12 +201,27 @@ public class ContentScanService : IContentScanService
         // 2. Grammar is one slow AI call per field, so run several at once rather than one after another.
         //    Each call still waits its turn at the rate limiter, which spaces out how fast calls start.
         List<FieldScan> fields = nodeScans.SelectMany(nodeScan => nodeScan.Fields).ToList();
-        progress?.Report(new ScanProgress(0, fields.Count));
+        bool grammarConfigured;
+        try
+        {
+            grammarConfigured = await _grammarAvailability.IsConfiguredAsync(cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // Not knowing is no reason to lose the spelling results. Try grammar anyway, so a real problem
+            // surfaces as a warning on each field and marks its page for another look.
+            _logger.LogWarning(exception, "Could not determine whether grammar checking is set up. Attempting the grammar checks anyway.");
+            grammarConfigured = true;
+        }
+        List<FieldScan> grammarFields = grammarConfigured ? fields : [];
+        progress?.Report(new ScanProgress(0, grammarFields.Count));
 
         GrammarOptions options = _options.Value;
         int completed = 0;
         await Parallel.ForEachAsync(
-            fields,
+            grammarFields,
             new ParallelOptions
             {
                 MaxDegreeOfParallelism = Math.Max(1, options.ScanMaxConcurrency),
@@ -212,7 +230,7 @@ public class ContentScanService : IContentScanService
             async (field, token) =>
             {
                 await RunGrammarCheckAsync(field, options, token);
-                progress?.Report(new ScanProgress(Interlocked.Increment(ref completed), fields.Count));
+                progress?.Report(new ScanProgress(Interlocked.Increment(ref completed), grammarFields.Count));
             });
 
         // 3. Put the results back together in content order, whatever order the checks finished in.

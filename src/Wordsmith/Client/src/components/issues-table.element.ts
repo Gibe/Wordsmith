@@ -5,6 +5,7 @@ import {
   html,
   nothing,
   property,
+  repeat,
   state,
 } from "@umbraco-cms/backoffice/external/lit";
 import { UmbElementMixin } from "@umbraco-cms/backoffice/element-api";
@@ -249,6 +250,7 @@ export class WordsmithIssuesTableElement extends UmbElementMixin(LitElement) {
     const current = Math.min(this._page, pages);
     const first = (current - 1) * this.pageSize + 1;
     const last = Math.min(current * this.pageSize, this.rows.length);
+    const shown = pageSlice(this.rows, current, this.pageSize);
 
     return html`
       <uui-table aria-label="Spelling and grammar issues">
@@ -262,10 +264,14 @@ export class WordsmithIssuesTableElement extends UmbElementMixin(LitElement) {
           <uui-table-head-cell>Message</uui-table-head-cell>
           ${this.canIgnore || this.showFixes ? this.#renderActionsHead() : nothing}
         </uui-table-head>
-        ${pageSlice(this.rows, current, this.pageSize).map((row, index, shown) => html`
-          ${this.showPage && (index === 0 || shown[index - 1].pageId !== row.pageId) ? this.#renderPageGroupRow(row) : nothing}
-          ${this.#renderRow(row)}
-        `)}
+        ${repeat(
+          shown,
+          (row) => row.id,
+          (row, index) => html`
+            ${this.showPage && (index === 0 || shown[index - 1].pageId !== row.pageId) ? this.#renderPageGroupRow(row) : nothing}
+            ${this.#renderRow(row)}
+          `,
+        )}
       </uui-table>
       ${pages > 1
         ? html`
