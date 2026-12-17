@@ -23,6 +23,14 @@ your editors hit publish.
 - **Ignore words** (brand names, people, jargon) site-wide, so the spell checker stops flagging them.
   Administrators manage the list in the Wordsmith section.
 
+## Screenshots
+
+![Spelling suggestions in the rich text editor](https://raw.githubusercontent.com/Gibe/Wordsmith/main/docs/screenshots/popover.png)
+
+![A site scan with fixes added](https://raw.githubusercontent.com/Gibe/Wordsmith/main/docs/screenshots/report.png)
+
+![Reviewing fixes before they are saved](https://raw.githubusercontent.com/Gibe/Wordsmith/main/docs/screenshots/apply-fixes.png)
+
 ## Installation
 
 Add the package to an existing Umbraco website (v17.6+) from NuGet:
@@ -62,4 +70,4 @@ group access, add both the **Wordsmith** and **Content** sections to it under
 
 This package bundles Hunspell dictionary files (en_GB under LGPL-3.0, en_US under a permissive
 BSD-style license) and depends on WeCantSpell.Hunspell (MPL/LGPL/GPL tri-licensed). See
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for full attribution and license details.
+[THIRD-PARTY-NOTICES.md](https://github.com/Gibe/Wordsmith/blob/main/THIRD-PARTY-NOTICES.md) for full attribution and license details.

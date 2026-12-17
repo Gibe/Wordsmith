@@ -7,6 +7,14 @@
 Spelling and grammar checking for Umbraco's backoffice - catch typos and awkward phrasing before
 your editors hit publish.
 
+## Screenshots
+
+![Spelling suggestions in the rich text editor](../docs/screenshots/popover.png)
+
+![A site scan with fixes added](../docs/screenshots/report.png)
+
+![Reviewing fixes before they are saved](../docs/screenshots/apply-fixes.png)
+
 ## Features
 
 - **Spelling checks work out of the box**, with zero setup - powered by an in-process
