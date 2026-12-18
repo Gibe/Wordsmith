@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
 
     permissions:
-      contents: read
+      contents: write
       id-token: write
 
     steps:
@@ -93,3 +93,26 @@ jobs:
       # --skip-duplicate lets a failed run be re-run without erroring on a version that already published.
       - name: Push to NuGet
         run: dotnet nuget push "./artifacts/*.nupkg" -k ${{ steps.login.outputs.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json --skip-duplicate
+
+      # Last, so a release is only announced for a package that has actually been published. The notes come from
+      # docs/release-notes/<tag>.md when that file exists, and are otherwise generated from the merged pull requests.
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "A release for $GITHUB_REF_NAME already exists, leaving it alone."
+            exit 0
+          fi
+
+          args=(--verify-tag --title "Wordsmith $GITHUB_REF_NAME")
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            args+=(--prerelease)
+          fi
+          if [[ -f "docs/release-notes/$GITHUB_REF_NAME.md" ]]; then
+            args+=(--notes-file "docs/release-notes/$GITHUB_REF_NAME.md")
+          else
+            args+=(--generate-notes)
+          fi
+
+          gh release create "$GITHUB_REF_NAME" "${args[@]}"
