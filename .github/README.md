@@ -94,7 +94,7 @@ list, or changing the spelling settings: unchanged pages aren't rechecked, so th
 
 ## Installation
 
-Requires Umbraco CMS 17.6 or later.
+Requires Umbraco CMS 17.6 or any later 17.x version. Umbraco 18 and later are not supported yet.
 
 ```
 dotnet add package Umbraco.Community.Wordsmith
